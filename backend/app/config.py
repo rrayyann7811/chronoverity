@@ -14,7 +14,7 @@ class Settings(BaseSettings):
     CORPUS_DIR: str = "./data/corpus"
     INDEX_DIR: str = "./data/index"
     SQLITE_PATH: str = "./data/chronoverity.db"
-    LLM_PROVIDER: Literal["ollama", "openai_compatible", "mock"] = "ollama"
+    LLM_PROVIDER: Literal["ollama", "openai_compatible", "mock"] = "openai_compatible"
     OLLAMA_BASE_URL: str = "http://localhost:11434"
     OLLAMA_MODEL: str = "qwen2.5:7b-instruct"
     OPENAI_COMPAT_BASE_URL: str = "https://api.groq.com/openai/v1"
@@ -26,8 +26,8 @@ class Settings(BaseSettings):
     )
     RERANKER_MODEL: str = "cross-encoder/ms-marco-MiniLM-L-6-v2"
     RERANKER_ENABLED: bool = True
-    NLI_MODEL: str = "cross-encoder/nli-MiniLM2-L6-H768"
-    QA_MODEL: str = "deepset/minilm-uncased-squad2"
+    NLI_MODEL: str = "cross-encoder/nli-deberta-v3-xsmall"
+    QA_MODEL: str = "deepset/tinyroberta-squad2"
     STATUS_MODE: Literal["rules", "classifier", "hybrid"] = "rules"
     STATUS_CLASSIFIER_PATH: str = "./models/status-classifier"
     CLASSIFIER_MIN_CONFIDENCE: float = 0.60
@@ -35,8 +35,8 @@ class Settings(BaseSettings):
     TOP_K_FIRST_STAGE: int = 50
     TOP_K_RERANK: int = 20
     TAU_DAYS: int = 365
-    TAU_REL: float = 0.30
-    TAU_ANS: float = 0.40
+    TAU_REL: float = 0.0007822239173
+    TAU_ANS: float = 2.939060637e-06
     THETA_CONTRA: float = 0.70
     AUTHORITY_MARGIN: float = 0.20
     DEVICE: str = "auto"

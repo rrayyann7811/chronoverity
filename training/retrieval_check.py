@@ -8,7 +8,7 @@ from statistics import mean
 from app.config import ROOT
 from app.retrieval.candidate import Candidate
 from app.retrieval.retriever import Mode, get_retriever
-from app.temporal.scope import parse_scope
+from app.temporal.scope import content_query, parse_scope
 
 MODES: tuple[Mode, ...] = ("BM25", "Dense", "RRF", "RRF + reranker")
 
@@ -37,6 +37,9 @@ def main() -> None:
         row = json.loads(line)
         question = row["question"]
         scope = parse_scope(question, date.fromisoformat(row["as_of"]))
+        if not row["gold_doc_ids"]:
+            continue
+        question = content_query(question, scope)
         rankings = retriever.first_stage(question, {})
         for mode in MODES:
             items = retriever.rank(question, scope, rankings, mode, {})

@@ -9,15 +9,6 @@ from frontmatter.default_handlers import YAMLHandler
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 from yaml import SafeLoader, YAMLError
 
-AUTHORITY = {
-    "regulator": 1.0,
-    "official_policy": 0.9,
-    "official_circular": 0.85,
-    "department_notice": 0.7,
-    "news": 0.5,
-    "blog": 0.3,
-    "forum": 0.2,
-}
 Slug = Annotated[str, Field(pattern=r"^[a-z0-9]+(?:-[a-z0-9]+)*$")]
 Name = Annotated[str, Field(min_length=1)]
 

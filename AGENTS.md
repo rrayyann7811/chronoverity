@@ -39,7 +39,7 @@ Enum name in code: `AnswerStatus`. String values exactly as in the first column.
 
 1. **Temporal scope parsing** — detect explicit dates/years/ranges in the question (`dateparser` + regex for
    years, academic years like `2023-24`, "as of", "in", "before", "after"). An explicit date in the question
-   overrides the `as_of` request field; `as_of` overrides today. Output: `TemporalScope`.
+   overrides the `as_of` request field; `as_of` overrides today. Output: `TemporalScope`. Remove its matched text and dangling temporal prepositions to form `content_query` for BM25, dense retrieval, reranking and extractive QA. Temporal logic uses the original scope.
 2. **First-stage retrieval** — BM25 top `TOP_K_FIRST_STAGE` + dense (Chroma) top `TOP_K_FIRST_STAGE`,
    fused with Reciprocal Rank Fusion (k = 60).
 3. **Re-ranking** — cross-encoder on the top `TOP_K_RERANK` fused candidates. `R = sigmoid(logit)`.
@@ -126,10 +126,10 @@ chronoverity/
 | Keyword retrieval | `rank-bm25` |
 | Dense retrieval | `sentence-transformers` with `BAAI/bge-small-en-v1.5`, stored in Chroma (persistent, local) |
 | Re-ranker | `cross-encoder/ms-marco-MiniLM-L-6-v2` (cross-encoder) |
-| NLI (conflicts + verification) | `cross-encoder/nli-MiniLM2-L6-H768` — **read label order from `model.config.id2label`, never hard-code** |
-| Answerability (E) | `deepset/minilm-uncased-squad2` |
+| NLI (conflicts + verification) | `cross-encoder/nli-deberta-v3-xsmall` — **read label order from `model.config.id2label`, never hard-code** |
+| Answerability (E) | `deepset/tinyroberta-squad2` |
 | Status classifier | fine-tuned `microsoft/deberta-v3-small` (6 classes) |
-| LLM | provider abstraction: `ollama` (default), `openai_compatible` (Groq / OpenRouter / LM Studio / etc.), `mock` (tests) |
+| LLM | provider abstraction: `ollama`, `openai_compatible` (default) (Groq / OpenRouter / LM Studio / etc.), `mock` (tests) |
 | Dates | `dateparser`, `python-dateutil` |
 | Frontend | Next.js (latest stable, App Router), TypeScript, Tailwind, shadcn/ui, lucide-react |
 | Packaging | Docker Compose (backend, frontend, optional `ollama` service under a compose profile) |
@@ -137,6 +137,18 @@ chronoverity/
 
 All models load lazily, once (cached), on `DEVICE=auto` (CUDA, then Apple MPS, then CPU).
 Every model wrapper implements a small `Protocol` so tests can inject fakes.
+
+### 5.1 Target hardware: MacBook Air M3, 8 GB unified memory
+- All local models together must stay under ~1.5 GB of memory.
+- The LLM runs remotely by default (OpenAI-compatible API, Groq free tier; Gemini's OpenAI-compatible endpoint as backup). A local 7–8B model does not fit in 8 GB alongside everything else. Ollama with a 3B model is an optional offline fallback.
+- Develop natively (uv + npm). Docker Compose is only for the final fresh-clone check.
+- Classifier training happens on Google Colab, never locally.
+
+### 5.2 LLM provider requirements (generation/llm.py)
+- One interface, complete(messages, temperature, max_tokens) -> str, implemented by OpenAICompatibleLLM (openai SDK with a custom base_url), OllamaLLM and MockLLM.
+- Retries with exponential backoff on HTTP 429 and 5xx; respect Retry-After; timeout LLM_TIMEOUT_S.
+- On-disk response cache (SQLite at LLM_CACHE_PATH) keyed by a hash of (model, messages, temperature), enabled by LLM_CACHE=true.
+- The API key is read only from the environment (.env), never logged, never committed.
 
 ---
 
@@ -294,7 +306,8 @@ Endpoints (prefix `/api`):
 | Method | Path | Returns |
 |---|---|---|
 | GET | `/health` | `{status, version, llm_provider, status_mode, index_ready: bool, api_key_configured: bool}` |
-| POST | `/debug/retrieve` | Debug only. Accepts `{question, as_of?}` and returns `{scope, kept, set_aside}` with ranks, RRF, R, validity, reason and T. |
+| POST | `/debug/retrieve` | Debug only. Accepts `{question, as_of?}` and returns `{scope, content_query, kept, set_aside}` with ranks, RRF, R, validity, reason and T. |
+| POST | `/debug/score` | Debug only. Accepts `{question, as_of?, top_k?}` and returns `{scope, content_query, evidence, set_aside, conflicts, timings_ms}`. |
 | POST | `/ask` | `AskResponse` |
 | GET | `/documents` | `list[DocumentSummary]` (filter `?topic=`) |
 | GET | `/documents/{doc_id}` | `DocumentDetail` |
@@ -401,7 +414,7 @@ APP_ENV=dev
 CORPUS_DIR=./data/corpus
 INDEX_DIR=./data/index
 SQLITE_PATH=./data/chronoverity.db
-LLM_PROVIDER=ollama                  # ollama | openai_compatible | mock
+LLM_PROVIDER=openai_compatible                  # ollama | openai_compatible | mock
 OLLAMA_BASE_URL=http://localhost:11434
 OLLAMA_MODEL=qwen2.5:7b-instruct
 OPENAI_COMPAT_BASE_URL=https://api.groq.com/openai/v1
@@ -411,8 +424,8 @@ EMBEDDING_MODEL=BAAI/bge-small-en-v1.5
 EMBEDDING_QUERY_PREFIX="Represent this sentence for searching relevant passages: "
 RERANKER_MODEL=cross-encoder/ms-marco-MiniLM-L-6-v2
 RERANKER_ENABLED=true
-NLI_MODEL=cross-encoder/nli-MiniLM2-L6-H768
-QA_MODEL=deepset/minilm-uncased-squad2
+NLI_MODEL=cross-encoder/nli-deberta-v3-xsmall
+QA_MODEL=deepset/tinyroberta-squad2
 STATUS_MODE=rules                    # rules | classifier | hybrid
 STATUS_CLASSIFIER_PATH=./models/status-classifier
 CLASSIFIER_MIN_CONFIDENCE=0.60
@@ -420,8 +433,8 @@ WEIGHTS_PATH=./backend/app/scoring/weights.json
 TOP_K_FIRST_STAGE=50
 TOP_K_RERANK=20
 TAU_DAYS=365
-TAU_REL=0.30
-TAU_ANS=0.40
+TAU_REL=0.0007822239173
+TAU_ANS=2.939060637e-06
 THETA_CONTRA=0.70
 AUTHORITY_MARGIN=0.20
 DEVICE=auto

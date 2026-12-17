@@ -30,3 +30,23 @@
 {"id": "v030", "question": "Could I sit a paper online on the final day of the year?", "as_of": "2021-12-31", "gold_doc_ids": ["online-exams"]}
 {"id": "v031", "question": "What was the new yearly hostel rate in July?", "as_of": "2023-07-01", "gold_doc_ids": ["hostel-fee-2023-24"]}
 {"id": "v032", "question": "Which room charge applied at the end of the hostel year?", "as_of": "2025-06-30", "gold_doc_ids": ["hostel-fee-2024-25"]}
+{"id": "v033", "question": "Which recruiters attended the graduate job fair?", "as_of": "2026-12-15", "gold_doc_ids": [], "unsupported": true}
+{"id": "v034", "question": "What is the median compensation of KIT alumni?", "as_of": "2026-12-15", "gold_doc_ids": [], "unsupported": true}
+{"id": "v035", "question": "Does KIT offer a degree in oceanography?", "as_of": "2026-12-15", "gold_doc_ids": [], "unsupported": true}
+{"id": "v036", "question": "How much are visiting lecturers paid per hour?", "as_of": "2026-12-15", "gold_doc_ids": [], "unsupported": true}
+{"id": "v037", "question": "When does the campus dental clinic take appointments?", "as_of": "2026-12-15", "gold_doc_ids": [], "unsupported": true}
+{"id": "v038", "question": "Can I bring a pet to the institute?", "as_of": "2026-12-15", "gold_doc_ids": [], "unsupported": true}
+{"id": "v039", "question": "Where can I apply for a passport renewal?", "as_of": "2026-12-15", "gold_doc_ids": [], "unsupported": true}
+{"id": "v040", "question": "How tall is Mount Everest in metres?", "as_of": "2026-12-15", "gold_doc_ids": [], "unsupported": true}
+{"id": "v041", "question": "Who composed the music for the national anthem?", "as_of": "2026-12-15", "gold_doc_ids": [], "unsupported": true}
+{"id": "v042", "question": "What is the exchange rate for a euro?", "as_of": "2026-12-15", "gold_doc_ids": [], "unsupported": true}
+{"id": "v043", "question": "How do I bake a chocolate cake?", "as_of": "2026-12-15", "gold_doc_ids": [], "unsupported": true}
+{"id": "v044", "question": "Which train runs from Pune to Surat?", "as_of": "2026-12-15", "gold_doc_ids": [], "unsupported": true}
+{"id": "v045", "question": "What precise cumulative grade average qualifies for the institute merit award?", "as_of": "2026-12-15", "gold_doc_ids": ["merit-scholarship"], "insufficient": true}
+{"id": "v046", "question": "How many rupees does the institute merit scholarship pay each term?", "as_of": "2026-12-15", "gold_doc_ids": ["merit-scholarship"], "insufficient": true}
+{"id": "v047", "question": "On which date will the merit scholarship shortlist be published?", "as_of": "2026-12-15", "gold_doc_ids": ["merit-scholarship"], "insufficient": true}
+{"id": "v048", "question": "What is the monthly data allowance on the campus Wi-Fi network?", "as_of": "2026-12-15", "gold_doc_ids": ["wifi"], "insufficient": true}
+{"id": "v049", "question": "How much does the library charge per day for an overdue book?", "as_of": "2026-12-15", "gold_doc_ids": ["library-handbook"], "insufficient": true}
+{"id": "v050", "question": "What is the ticket price on the Route B shuttle?", "as_of": "2026-12-15", "gold_doc_ids": ["bus-routes"], "insufficient": true}
+{"id": "v051", "question": "How much is the badminton court booking deposit?", "as_of": "2026-12-15", "gold_doc_ids": ["sports"], "insufficient": true}
+{"id": "v052", "question": "What annual budget is given to a newly recognised student club?", "as_of": "2026-12-15", "gold_doc_ids": ["clubs"], "insufficient": true}

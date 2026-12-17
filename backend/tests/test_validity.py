@@ -68,3 +68,36 @@ def test_range_gap() -> None:
         candidate("b", date(2024, 1, 1)),
     ]:
         assert temporal_score(item.document, scope, 10) == pytest.approx(exp(-0.1))
+
+
+@pytest.mark.parametrize(
+    ("question", "start", "end", "state", "gap"),
+    [
+        ("2023-01-01", "2023-01-01", None, "valid", 0),
+        ("2023-01-01", "2020-01-01", "2023-01-01", "valid", 0),
+        ("2023-01-01", None, None, "unknown", 365),
+        ("2023-01-01", None, "2021-12-31", "unknown", 365),
+        ("2023-01-01", "2020-01-01", "2022-12-31", "expired", 1),
+        ("2023-01-01", "2023-01-11", None, "future", 10),
+        ("in 2023", "2023-12-31", None, "valid", 0),
+        ("in 2023", "2019-01-01", "2023-01-01", "valid", 0),
+        ("in 2023", "2024-01-01", None, "future", 1),
+        ("in 2023", "2021-01-01", "2022-12-30", "expired", 2),
+        ("before 2023", "2019-06-30", None, "valid", 0),
+        ("before 2023", "2023-01-01", None, "future", 1),
+    ],
+)
+def test_boundaries(
+    question: str, start: str | None, end: str | None, state: str, gap: int
+) -> None:
+    scope = parse_scope(question, today=date(2026, 12, 15))
+    item = candidate(
+        "doc",
+        date.fromisoformat(start) if start else None,
+        date.fromisoformat(end) if end else None,
+    )
+    kept, aside = partition([item], scope)
+    assert item.validity_state == state
+    assert bool(kept) == (state in {"valid", "unknown"})
+    assert item.set_aside_reason == (state if aside else None)
+    assert temporal_score(item.document, scope, 100) == pytest.approx(exp(-gap / 100))

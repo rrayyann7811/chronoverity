@@ -36,3 +36,22 @@ passed. Reranked recall at five was 1.0000 with zero gold documents set aside.
 See [all three debug responses](../results/retrieval_debug.md). The historical
 attendance match scored below TAU_REL despite ranking first among kept items.
 Threshold tuning and status decisions remain outside M2.
+
+## 2026-12-17 — M3 scoring and conflict resolution
+
+Added content-query decomposition, shared source authority, windowed extractive
+QA, bidirectional NLI, conflict resolution, ranking and POST /api/debug/score.
+The existing Ask mock is unchanged. Updated the hardware and provider guidance,
+model defaults, tokenizer dependencies and four-model warmup.
+
+Warmup, lint and all 149 tests passed, including 15 validity cases. The
+[calibration report](../results/calibration.md) uses only 52 validation queries.
+Balanced accuracy was 0.9688 for TAU_REL (0.0007822239173) and 0.8162 for
+TAU_ANS (2.939060637e-06). THETA_CONTRA remains 0.70. Unrelated sentences
+can get high NLI scores even with the QA filter.
+
+The [five scoring responses](../results/scoring_debug.md) include all 29
+selected and 38 set-aside items. The handbook and official dress notice won
+by authority. The two fee circulars remained unresolved. The 2021 query
+selected the 75% rule. The scholarship span “cut-off” exceeded TAU_ANS
+without specifying a CGPA, a limitation for future sufficiency checks.

@@ -15,8 +15,9 @@ from app.config import Settings, get_settings
 from app.db.models import Chunk, Document
 from app.db.session import engine_for
 from app.device import resolve_device
+from app.features.authority import authority
 from app.ingestion.chunker import chunk_document
-from app.ingestion.loader import AUTHORITY, load_corpus
+from app.ingestion.loader import load_corpus
 
 _lock = Lock()
 
@@ -95,8 +96,7 @@ def rebuild(settings: Settings, embedder: Embedder) -> dict[str, int]:
         chunks = []
         for meta, content in source:
             values = meta.model_dump()
-            if meta.authority is None:
-                values["authority"] = AUTHORITY[meta.source_type]
+            values["authority"] = authority(meta.source_type, meta.authority)
             docs[meta.doc_id] = Document(
                 **values, content=content, superseded_by=successors.get(meta.doc_id)
             )

@@ -90,3 +90,22 @@ def parse_scope(
         reference_date=as_of or today,
         matched_text=now[0] if now else None,
     )
+
+
+def content_query(question: str, scope: TemporalScope) -> str:
+    """§3 step 1. Remove the matched expression and any stranded date connector."""
+    if not scope.matched_text:
+        return question
+    left, sep, right = question.partition(scope.matched_text)
+    if not sep:
+        return question
+    left = re.sub(
+        r"\b(?:as of|in|on|by|for|during|since|after|before|at|of)\s*$",
+        "",
+        left,
+        flags=re.IGNORECASE,
+    )
+    if not left.strip():
+        right = right.lstrip(", ")
+    query = " ".join((left + " " + right).split())
+    return re.sub(r"\s+([?.!,])", r"\1", query)

@@ -29,3 +29,7 @@ warmup:
 
 retrieval-check:
 	PYTHONPATH=backend uv run --project backend python training/retrieval_check.py
+
+.PHONY: calibrate
+calibrate:
+	PYTHONPATH=backend uv run --project backend python training/calibrate.py

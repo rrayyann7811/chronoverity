@@ -20,6 +20,7 @@ from app.retrieval.dense import Dense
 from app.retrieval.fusion import rrf
 from app.retrieval.reranker import Reranker, get_reranker, rerank
 from app.schemas import TemporalScope
+from app.temporal.scope import content_query
 from app.temporal.validity import partition
 
 Mode = Literal["BM25", "Dense", "RRF", "RRF + reranker"]
@@ -103,6 +104,7 @@ class Retriever:
         timings: dict[str, float] | None = None,
     ) -> list[Candidate]:
         """Return all reranked candidates with partition annotations, preserving rank."""
+        question = content_query(question, scope)
         times = {} if timings is None else timings
         return self.rank(
             question, scope, self.first_stage(question, times), "RRF + reranker", times

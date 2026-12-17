@@ -24,7 +24,9 @@ class Handwritten(Question):
 
 class Validation(Question):
     id: str
-    gold_doc_ids: list[str] = Field(min_length=1)
+    gold_doc_ids: list[str]
+    unsupported: bool = False
+    insufficient: bool = False
 
 
 class Example(Question):
@@ -58,7 +60,12 @@ def test_eval_files() -> None:
     for row in test:
         if row.expected_status == AnswerStatus.CONTESTED:
             assert set(row.expected_answer_contains) == {"₹500", "₹750"}
+    assert sum(q.unsupported for q in val) >= 12
+    assert sum(q.insufficient for q in val) >= 8
+    assert sum(not (q.unsupported or q.insufficient) for q in val) >= 32
     for query in val:
+        assert query.unsupported == (not query.gold_doc_ids)
+        assert not (query.insufficient and query.unsupported)
         for key in query.gold_doc_ids:
             meta = docs[key]
             assert (

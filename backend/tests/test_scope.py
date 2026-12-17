@@ -110,3 +110,21 @@ def test_identifier_before_scope() -> None:
     assert parse_scope("What did a room in 2021 cost?", OTHER, TODAY).start == date(
         2021, 1, 1
     )
+
+
+@pytest.mark.parametrize(
+    ("question", "expected"),
+    [
+        ("What was the attendance rule in 2021?", "What was the attendance rule?"),
+        ("How much for 2023-24?", "How much?"),
+        ("In March 2022, what applied?", "what applied?"),
+        ("Fees as of 2025?", "Fees?"),
+        ("How much was it during AY 2023-24?", "How much was it?"),
+        ("Do I pay ₹500 today?", "Do I pay ₹500?"),
+        ("May I use room 2021?", "May I use room 2021?"),
+    ],
+)
+def test_decompose(question: str, expected: str) -> None:
+    from app.temporal.scope import content_query
+
+    assert content_query(question, parse_scope(question, today=TODAY)) == expected
