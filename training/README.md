@@ -11,13 +11,14 @@
 3. Choose **Runtime → Change runtime type → T4 GPU → Save**. Click Connect.
    If a GPU is unavailable, try again later. Training stays on Colab.
 4. Run each cell with its play button in order. Wait for the check mark before
-   moving on. Cell 1 checks the GPU. Cell 2 installs pinned dependencies using
-   Colab's CUDA-enabled PyTorch. If prompted, restart the session and resume at cell 3.
+   moving on. Cell 1 checks the GPU. Cell 2 installs the Python 3.13 dependencies using
+   Colab's CUDA-enabled PyTorch. NumPy 2.1+ has Python 3.13 wheels. Use
+   protobuf 6.33.5+ for generated code compatibility. This dedicated runtime
+   removes TensorFlow and tf-keras and sets USE_TF=0 for PyTorch training. If prompted, restart the session and resume at cell 3.
 5. In cell 3, click **Choose Files** and upload `dist/colab_bundle.zip`.
    Cell 4 starts training. Keep the tab open. Up to four epochs run, with
    early stopping after two epochs without a validation macro-F1 improvement.
-   For unstable mixed precision, add `"--no-fp16"` after the script name in
-   the command list and rerun cell 4 in a fresh session after steps 3–5.
+   For unstable mixed precision, append `--no-fp16` to the shell command and rerun cell 4 in a fresh session after steps 3–5.
 6. Cell 5 displays validation and test metrics for the best checkpoint.
    Matrix rows are true labels and columns are predicted labels, ordered by
    numeric ID. Synthetic scores do not measure performance on Kestrelwood.
@@ -30,8 +31,8 @@
 
 Optional Hub publication requires a write token in the Colab runtime's
 `HF_TOKEN` environment variable. Use Colab Secrets and avoid pasting a token
-in the notebook. Add `"--push-to-hub", "your-account/your-repo"` to cell 4's
-command list only if you intend to upload the trained model.
+in the notebook. Add `--push-to-hub your-account/your-repo` to cell 4's
+shell command only if you intend to upload the trained model.
 
 ## Fit ranking weights
 
@@ -39,3 +40,13 @@ Run `make fit-weights` after ingestion and calibration. The search uses
 answerable retrieval validation queries only, holding the conflict decisions
 fixed while recomputing final ranks. See `results/weights_fit.md` for the
 comparison and `backend/app/scoring/weights.json` for the selected settings.
+
+The reported T4 run took about 3.6 minutes and stopped after epoch 3. Synthetic validation and test macro-F1 were both 1.0. Cell 4 streams the training logs.
+
+## Local classifier validation
+
+Run `make classifier-check` after installing a new export. It compares
+synthetic test accuracy with Colab and records an MPS precision decision
+beside the model. Missing or stale precision records default to fp32.
+Run `make tune-hybrid` for the validation-only grid and sampled peak MPS
+driver bytes. The M6 defaults are hybrid with confidence at least 0.95.

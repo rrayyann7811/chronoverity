@@ -1,0 +1,36 @@
+{"id": "sv001", "question": "What share of lectures must I attend in each subject under the revised policy?", "as_of": "2026-12-15", "expected_status": "CURRENT"}
+{"id": "sv002", "question": "Is the grading scheme based on fixed mark bands these days?", "as_of": "2026-12-15", "expected_status": "CURRENT"}
+{"id": "sv003", "question": "How late in the evening does the institute library stay open?", "as_of": "2026-12-15", "expected_status": "CURRENT"}
+{"id": "sv004", "question": "Does the college enforce a uniform for ordinary classroom sessions?", "as_of": "2026-12-15", "expected_status": "CURRENT"}
+{"id": "sv005", "question": "Which office supplies the merit scholarship application form?", "as_of": "2026-12-15", "expected_status": "CURRENT"}
+{"id": "sv006", "question": "Who publishes the annual threshold for the merit scholarship?", "as_of": "2026-12-15", "expected_status": "CURRENT"}
+{"id": "sv007", "question": "How many rupees should a resident budget for the annual hostel fee?", "as_of": "2026-12-15", "expected_status": "OUTDATED"}
+{"id": "sv008", "question": "Is there permission to sit examinations over the internet at present?", "as_of": "2026-12-15", "expected_status": "OUTDATED"}
+{"id": "sv009", "question": "What's the going yearly rate for a room in the student hostel?", "as_of": "2026-12-15", "expected_status": "OUTDATED"}
+{"id": "sv010", "question": "Does the emergency provision for online examinations still apply?", "as_of": "2026-12-15", "expected_status": "OUTDATED"}
+{"id": "sv011", "question": "How much would living in the institute hostel cost me per annum?", "as_of": "2026-12-15", "expected_status": "OUTDATED"}
+{"id": "sv012", "question": "Are remote online exams an option for this term's students?", "as_of": "2026-12-15", "expected_status": "OUTDATED"}
+{"id": "sv013", "question": "Back in 2022, what percentage of classes was compulsory?", "as_of": "2026-12-15", "expected_status": "PERIOD_SPECIFIC"}
+{"id": "sv014", "question": "Which system determined course grades in 2020?", "as_of": "2026-12-15", "expected_status": "PERIOD_SPECIFIC"}
+{"id": "sv015", "question": "For 2022-23, what sum did hostel residents owe for the year?", "as_of": "2026-12-15", "expected_status": "PERIOD_SPECIFIC"}
+{"id": "sv016", "question": "Were examinations permitted online in 2021?", "as_of": "2026-12-15", "expected_status": "PERIOD_SPECIFIC"}
+{"id": "sv017", "question": "Is the surcharge for registering late waived this term?", "as_of": "2026-12-15", "expected_status": "PERIOD_SPECIFIC"}
+{"id": "sv018", "question": "What did hostel accommodation cost during 2024-25?", "as_of": "2026-12-15", "expected_status": "PERIOD_SPECIFIC"}
+{"id": "sv019", "question": "How many rupees should accompany a request for re-evaluation of a single script?", "as_of": "2026-12-15", "expected_status": "CONTESTED"}
+{"id": "sv020", "question": "Which re-evaluation fee per paper should I enter on my request form?", "as_of": "2026-12-15", "expected_status": "CONTESTED"}
+{"id": "sv021", "question": "How much does the institute collect for each script submitted for re-evaluation?", "as_of": "2026-12-15", "expected_status": "CONTESTED"}
+{"id": "sv022", "question": "Is there a single agreed charge for re-evaluating an answer paper?", "as_of": "2026-12-15", "expected_status": "CONTESTED"}
+{"id": "sv023", "question": "What amount do the circulars prescribe for paper re-evaluation?", "as_of": "2026-12-15", "expected_status": "CONTESTED"}
+{"id": "sv024", "question": "If I seek fresh assessment of one exam script, what is the re-evaluation fee?", "as_of": "2026-12-15", "expected_status": "CONTESTED"}
+{"id": "sv025", "question": "At what exact CGPA does merit scholarship eligibility begin?", "as_of": "2026-12-15", "expected_status": "INSUFFICIENT"}
+{"id": "sv026", "question": "How many merit scholarships are available to continuing students?", "as_of": "2026-12-15", "expected_status": "INSUFFICIENT"}
+{"id": "sv027", "question": "What amount in rupees is awarded to each merit scholarship recipient?", "as_of": "2026-12-15", "expected_status": "INSUFFICIENT"}
+{"id": "sv028", "question": "By which date should the merit scholarship form reach the coordinator?", "as_of": "2026-12-15", "expected_status": "INSUFFICIENT"}
+{"id": "sv029", "question": "Would a cumulative grade point average of nine qualify me for the merit award?", "as_of": "2026-12-15", "expected_status": "INSUFFICIENT"}
+{"id": "sv030", "question": "What percentage of tuition does the institute merit scholarship cover?", "as_of": "2026-12-15", "expected_status": "INSUFFICIENT"}
+{"id": "sv031", "question": "Which companies recruit graduates through campus placements?", "as_of": "2026-12-15", "expected_status": "UNSUPPORTED"}
+{"id": "sv032", "question": "What is the starting salary of an assistant professor here?", "as_of": "2026-12-15", "expected_status": "UNSUPPORTED"}
+{"id": "sv033", "question": "Does the institute provide a veterinary clinic for pets?", "as_of": "2026-12-15", "expected_status": "UNSUPPORTED"}
+{"id": "sv034", "question": "How far is Neptune from the Sun?", "as_of": "2026-12-15", "expected_status": "UNSUPPORTED"}
+{"id": "sv035", "question": "What's the price of a passport renewal?", "as_of": "2026-12-15", "expected_status": "UNSUPPORTED"}
+{"id": "sv036", "question": "Who composed the music for Swan Lake?", "as_of": "2026-12-15", "expected_status": "UNSUPPORTED"}

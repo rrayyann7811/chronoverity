@@ -45,24 +45,18 @@ def apply_status(
         return decide(
             Status.UNSUPPORTED, "No retrieved document meets the relevance threshold."
         )
-    if scope.kind == "implicit_now" and not any(map(answers, evidence)):
-        expired = sorted(
-            (e for e in set_aside if e.validity_state == "expired" and answers(e)),
-            key=lambda e: e.valid_to or date.min,
-            reverse=True,
-        )[:2]
-        if expired:
-            evidence = [
-                e.model_copy(update={"id": i, "set_aside_reason": None})
-                for i, e in enumerate(expired, 1)
-            ]
-            set_aside = [e for e in set_aside if e not in expired]
-            return decide(
-                Status.OUTDATED,
-                "Only expired evidence answers the question. The latest policy ended on "
-                + str(expired[0].valid_to)
-                + ".",
-            )
+    if (
+        scope.kind == "implicit_now"
+        and not any(map(answers, evidence))
+        and any(e.validity_state == "expired" and answers(e) for e in set_aside)
+    ):
+        evidence, set_aside = expired_sources(set_aside)
+        return decide(
+            Status.OUTDATED,
+            "Only expired evidence answers the question. The latest policy ended on "
+            + str(evidence[0].valid_to)
+            + ".",
+        )
     ids = {e.chunk_id for e in evidence}
     if any(not c.resolved and {c.chunk_a, c.chunk_b} <= ids for c in conflicts):
         return decide(
@@ -90,3 +84,23 @@ def apply_status(
         Status.CURRENT,
         "The selected evidence supports an answer at the reference date without an unresolved conflict.",
     )
+
+
+def expired_sources(set_aside: list[Evidence]) -> tuple[list[Evidence], list[Evidence]]:
+    """§8.6. Promote at most two relevant answer-bearing expired sources."""
+    cfg = get_settings()
+    expired = sorted(
+        (
+            e
+            for e in set_aside
+            if e.validity_state == "expired"
+            and e.scores.R >= cfg.TAU_REL
+            and e.scores.E >= cfg.TAU_ANS
+        ),
+        key=lambda e: e.valid_to or date.min,
+        reverse=True,
+    )[:2]
+    return [
+        e.model_copy(update={"id": i, "set_aside_reason": None})
+        for i, e in enumerate(expired, 1)
+    ], [e for e in set_aside if e not in expired]

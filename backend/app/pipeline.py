@@ -18,6 +18,7 @@ from app.schemas import (
     Verification,
 )
 from app.scoring.scorer import score
+from app.status.classifier import Classifier
 from app.status.decide import decide
 from app.temporal.scope import content_query, parse_scope
 from app.verification.verifier import repair_citations, verify
@@ -81,6 +82,7 @@ def answer_verified(
 def ask(
     request: AskRequest,
     *,
+    classifier: Classifier | None = None,
     retriever: Retriever | None = None,
     qa: QA | None = None,
     nli: NLI | None = None,
@@ -106,7 +108,9 @@ def ask(
     for stage in ("features", "conflicts", "scoring"):
         times["score" if stage == "scoring" else stage] = scored.get(stage, 0.0)
     with timed(times, "status"):
-        decision, evidence, aside = decide(scope, evidence, aside, conflicts)
+        decision, evidence, aside = decide(
+            scope, evidence, aside, conflicts, question=q, classifier=classifier
+        )
     text, verification, model = answer_verified(
         q, scope, decision.status, evidence, times, llm, nli
     )

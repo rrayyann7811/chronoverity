@@ -156,3 +156,13 @@ and checked notebook Python syntax. Follow training/README.md to train
 microsoft/deberta-v3-xsmall on Colab and unpack the result under
 models/status-classifier/. GPU training and Hub publication were not run.
 Classifier inference remains M6 work.
+
+## 2026-12-17 — M6a classifier inference and validation
+
+Installed the Colab export locally. make classifier-check matched all 600
+synthetic labels and fp32 predictions on MPS fp16. make tune-hybrid sampled
+1,321,189,376 peak MPS driver bytes with all five models loaded. On 36
+status_val examples the best hybrid threshold was 0.95, tying rules at
+0.864935 macro-F1. Selected hybrid under the predeclared tie policy.
+Classifier-only uses argmax. Hybrid preserves rule-based UNSUPPORTED.
+No handwritten scores were used for selection. Lint and 257 tests passed.

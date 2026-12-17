@@ -52,3 +52,10 @@ colab-bundle: synthetic
 
 fit-weights:
 	PYTHONPATH=backend uv run --project backend python training/fit_weights.py
+
+.PHONY: tune-hybrid classifier-check
+classifier-check:
+	PYTHONPATH=backend:. uv run --project backend python -m training.classifier_check
+
+tune-hybrid:
+	PYTHONPATH=backend:. uv run --project backend python -m training.tune_hybrid
