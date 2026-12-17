@@ -1,1 +1,62 @@
-[]
+[
+  {
+    "status": "CURRENT",
+    "question": "How much attendance do I need to keep?",
+    "as_of": "2026-12-15"
+  },
+  {
+    "status": "CURRENT",
+    "question": "Are our grades still based on the rest of the class or is it absolute grading now?",
+    "as_of": "2026-12-15"
+  },
+  {
+    "status": "OUTDATED",
+    "question": "How much do I pay for a year in the hostel now?",
+    "as_of": "2026-12-15"
+  },
+  {
+    "status": "OUTDATED",
+    "question": "Can I still take my exams online?",
+    "as_of": "2026-12-15"
+  },
+  {
+    "status": "PERIOD_SPECIFIC",
+    "question": "What attendance did we need in 2021?",
+    "as_of": "2026-12-15"
+  },
+  {
+    "status": "PERIOD_SPECIFIC",
+    "question": "Do I have to pay the late registration fee right now?",
+    "as_of": "2026-12-15"
+  },
+  {
+    "status": "CONTESTED",
+    "question": "How much does re-evaluation cost for one paper?",
+    "as_of": "2026-12-15"
+  },
+  {
+    "status": "CONTESTED",
+    "question": "What do I pay to get a paper re-evaluated?",
+    "as_of": "2026-12-15"
+  },
+  {
+    "status": "INSUFFICIENT",
+    "question": "What CGPA do I need for the merit scholarship?",
+    "as_of": "2026-12-15"
+  },
+  {
+    "status": "INSUFFICIENT",
+    "question": "Is an 8.5 CGPA enough for a merit scholarship?",
+    "as_of": "2026-12-15"
+  },
+  {
+    "status": "UNSUPPORTED",
+    "question": "What's KIT's placement rate?",
+    "as_of": "2026-12-15"
+  },
+  {
+    "status": "UNSUPPORTED",
+    "question": "Who won the last cricket World Cup?",
+    "as_of": "2026-12-15"
+  }
+]

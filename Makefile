@@ -17,5 +17,8 @@ lint:
 	uv run --project backend ruff check backend training
 	npm run lint --prefix frontend
 
-ingest eval:
+ingest:
+	PYTHONPATH=backend uv run --project backend python -m app.ingestion.indexer
+
+eval:
 	@echo "not implemented yet"

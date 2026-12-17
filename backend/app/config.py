@@ -4,11 +4,11 @@ from typing import Literal
 
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
+ROOT = Path(__file__).resolve().parents[2]
+
 
 class Settings(BaseSettings):
-    model_config = SettingsConfigDict(
-        env_file=Path(__file__).resolve().parents[2] / ".env", extra="ignore"
-    )
+    model_config = SettingsConfigDict(env_file=ROOT / ".env", extra="ignore")
 
     APP_ENV: str = "dev"
     CORPUS_DIR: str = "./data/corpus"
@@ -38,6 +38,18 @@ class Settings(BaseSettings):
     AUTHORITY_MARGIN: float = 0.20
     DEVICE: str = "auto"
     CORS_ORIGINS: str = "http://localhost:3000"
+
+    @property
+    def corpus_path(self) -> Path:
+        return ROOT / self.CORPUS_DIR
+
+    @property
+    def index_path(self) -> Path:
+        return ROOT / self.INDEX_DIR
+
+    @property
+    def database_path(self) -> Path:
+        return ROOT / self.SQLITE_PATH
 
 
 @lru_cache

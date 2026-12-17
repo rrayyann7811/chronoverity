@@ -186,7 +186,7 @@ The corpus must contain **at least** these documents so that every status is dem
 
 ### 6.3 Evaluation files
 
-`data/eval/handwritten.jsonl` — **test set**, ≥ 42 questions, ≥ 6 per status, explicit `as_of` for determinism
+`data/eval/handwritten.jsonl` — **test set**, ≥ 48 questions, ≥ 8 per status, explicit `as_of` for determinism
 (use `2026-12-15` for "today" questions):
 
 ```json
@@ -194,7 +194,7 @@ The corpus must contain **at least** these documents so that every status is dem
  "expected_status": "CURRENT", "expected_answer_contains": ["80%"], "notes": "v2 supersedes v1"}
 ```
 
-`data/eval/retrieval_val.jsonl` — **validation set** for weight fitting, ≥ 30 queries, worded differently from the
+`data/eval/retrieval_val.jsonl` — **validation set** for weight fitting, ≥ 32 queries, worded differently from the
 test set: `{"id", "question", "as_of", "gold_doc_ids": [...]}`.
 
 `data/eval/examples.json` — 2 curated demo questions per status, served by `GET /api/examples`.
@@ -293,7 +293,7 @@ Endpoints (prefix `/api`):
 
 | Method | Path | Returns |
 |---|---|---|
-| GET | `/health` | `{status, version, llm_provider, status_mode}` |
+| GET | `/health` | `{status, version, llm_provider, status_mode, index_ready: bool}` |
 | POST | `/ask` | `AskResponse` |
 | GET | `/documents` | `list[DocumentSummary]` (filter `?topic=`) |
 | GET | `/documents/{doc_id}` | `DocumentDetail` |

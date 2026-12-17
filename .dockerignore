@@ -1,0 +1,13 @@
+*
+!backend/
+backend/*
+!backend/app/
+!backend/pyproject.toml
+!backend/uv.lock
+!data/
+data/*
+!data/corpus/
+!data/eval/
+data/eval/*
+!data/eval/examples.json
+**/__pycache__/

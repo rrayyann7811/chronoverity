@@ -2,7 +2,9 @@ from datetime import date
 
 from fastapi import APIRouter, Request
 
+from app.api.documents import router as documents_router
 from app.config import get_settings
+from app.ingestion.indexer import index_ready
 from app.schemas import (
     AnswerStatus,
     AskRequest,
@@ -18,16 +20,18 @@ from app.schemas import (
 )
 
 router = APIRouter()
+router.include_router(documents_router)
 
 
 @router.get("/health")
-def health(request: Request) -> dict[str, str]:
+def health(request: Request) -> dict[str, str | bool]:
     settings = get_settings()
     return {
         "status": "ok",
         "version": request.app.version,
         "llm_provider": settings.LLM_PROVIDER,
         "status_mode": settings.STATUS_MODE,
+        "index_ready": index_ready(settings),
     }
 
 

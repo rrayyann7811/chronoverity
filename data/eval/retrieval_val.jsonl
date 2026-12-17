@@ -1,0 +1,32 @@
+{"id": "v001", "question": "What proportion of sessions was compulsory per course?", "as_of": "2021-03-01", "gold_doc_ids": ["attendance-policy-v1"]}
+{"id": "v002", "question": "What attendance floor applies to each course?", "as_of": "2026-12-15", "gold_doc_ids": ["attendance-policy-v2"]}
+{"id": "v003", "question": "Did my classmates' marks influence my letter grade?", "as_of": "2023-08-22", "gold_doc_ids": ["grading-v1"]}
+{"id": "v004", "question": "How are the boundaries between letter grades set?", "as_of": "2026-12-15", "gold_doc_ids": ["grading-v2"]}
+{"id": "v005", "question": "What was the residence charge for a full session?", "as_of": "2022-11-01", "gold_doc_ids": ["hostel-fee-2022-23"]}
+{"id": "v006", "question": "What annual amount was on the hostel demand slip?", "as_of": "2024-01-01", "gold_doc_ids": ["hostel-fee-2023-24"]}
+{"id": "v007", "question": "What did the warden bill for a year of room occupancy?", "as_of": "2025-03-10", "gold_doc_ids": ["hostel-fee-2024-25"]}
+{"id": "v008", "question": "At what time must readers leave the central library?", "as_of": "2026-12-15", "gold_doc_ids": ["library-handbook"]}
+{"id": "v009", "question": "Is denim acceptable in ordinary classrooms?", "as_of": "2026-12-15", "gold_doc_ids": ["dress-notice"]}
+{"id": "v010", "question": "How much is charged per answer script for revaluation?", "as_of": "2026-12-15", "gold_doc_ids": ["reevaluation-exam", "reevaluation-finance"]}
+{"id": "v011", "question": "Is there relief from the surcharge for registering late?", "as_of": "2026-12-15", "gold_doc_ids": ["registration-waiver"]}
+{"id": "v012", "question": "Who announces eligibility for the merit scholarship?", "as_of": "2026-12-15", "gold_doc_ids": ["merit-scholarship"]}
+{"id": "v013", "question": "Was home participation permitted for online exams?", "as_of": "2020-10-03", "gold_doc_ids": ["online-exams"]}
+{"id": "v014", "question": "What does a lunch token cost?", "as_of": "2026-12-15", "gold_doc_ids": ["canteen"]}
+{"id": "v015", "question": "How many devices can share my campus Wi-Fi account?", "as_of": "2026-12-15", "gold_doc_ids": ["wifi"]}
+{"id": "v016", "question": "Which bus connects Civil Lines and the east gate?", "as_of": "2026-12-15", "gold_doc_ids": ["bus-routes"]}
+{"id": "v017", "question": "How long can I book a badminton court?", "as_of": "2026-12-15", "gold_doc_ids": ["sports"]}
+{"id": "v018", "question": "How many founders are needed to register a club?", "as_of": "2026-12-15", "gold_doc_ids": ["clubs"]}
+{"id": "v019", "question": "Who can receive a ragging complaint?", "as_of": "2026-12-15", "gold_doc_ids": ["anti-ragging"]}
+{"id": "v020", "question": "What does replacing a lost identity card cost?", "as_of": "2026-12-15", "gold_doc_ids": ["id-cards"]}
+{"id": "v021", "question": "How long may we keep a garden plot?", "as_of": "2026-12-15", "gold_doc_ids": ["gardens"]}
+{"id": "v022", "question": "What was the minimum class attendance just before July?", "as_of": "2023-06-30", "gold_doc_ids": ["attendance-policy-v1"]}
+{"id": "v023", "question": "What percentage did the attendance revision introduce?", "as_of": "2023-07-01", "gold_doc_ids": ["attendance-policy-v2"]}
+{"id": "v024", "question": "Was the grading scheme cohort based?", "as_of": "2024-06-30", "gold_doc_ids": ["grading-v1"]}
+{"id": "v025", "question": "What grading system took effect at the start of July?", "as_of": "2024-07-01", "gold_doc_ids": ["grading-v2"]}
+{"id": "v026", "question": "Does the reading room stay open all night?", "as_of": "2026-12-15", "gold_doc_ids": ["library-handbook"]}
+{"id": "v027", "question": "What clothing rules apply during practical sessions?", "as_of": "2026-12-15", "gold_doc_ids": ["dress-notice"]}
+{"id": "v028", "question": "What is the amount due for reassessment of each paper?", "as_of": "2026-12-15", "gold_doc_ids": ["reevaluation-exam", "reevaluation-finance"]}
+{"id": "v029", "question": "Does the late fee concession cover registration today?", "as_of": "2027-03-31", "gold_doc_ids": ["registration-waiver"]}
+{"id": "v030", "question": "Could I sit a paper online on the final day of the year?", "as_of": "2021-12-31", "gold_doc_ids": ["online-exams"]}
+{"id": "v031", "question": "What was the new yearly hostel rate in July?", "as_of": "2023-07-01", "gold_doc_ids": ["hostel-fee-2023-24"]}
+{"id": "v032", "question": "Which room charge applied at the end of the hostel year?", "as_of": "2025-06-30", "gold_doc_ids": ["hostel-fee-2024-25"]}
