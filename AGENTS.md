@@ -45,7 +45,7 @@ Enum name in code: `AnswerStatus`. String values exactly as in the first column.
    NLI uses the answer sentences extracted from that same clean text.
 2. **First-stage retrieval** — BM25 top `TOP_K_FIRST_STAGE` + dense (Chroma) top `TOP_K_FIRST_STAGE`,
    fused with Reciprocal Rank Fusion (k = 60).
-3. **Re-ranking** — cross-encoder on the top `TOP_K_RERANK` fused candidates. Fit R with balanced logistic
+3. **Re-ranking** — cross-encoder on the top `TOP_K_RERANK` fused candidates. Fit R with logistic
    regression on the reranker logit and dense query–chunk cosine (§8.1).
    If `RERANKER_ENABLED=false`, `R` = min-max-normalised RRF score.
 4. **Temporal partition** — each candidate gets `validity_state` ∈ {`valid`, `expired`, `future`, `unknown`}
@@ -150,8 +150,8 @@ Every model wrapper implements a small `Protocol` so tests can inject fakes.
 
 ### 5.2 LLM provider requirements (generation/llm.py)
 - One interface, complete(messages, temperature, max_tokens) -> str, implemented by OpenAICompatibleLLM (openai SDK with a custom base_url), OllamaLLM and MockLLM.
-- Retries with exponential backoff on HTTP 429 and 5xx; respect Retry-After; timeout LLM_TIMEOUT_S.
-- On-disk response cache (SQLite at LLM_CACHE_PATH) keyed by a hash of (model, messages, temperature), enabled by LLM_CACHE=true.
+- Retry HTTP 429 and 5xx up to four times with exponential backoff and jitter. Honour Retry-After and use LLM_TIMEOUT_S.
+- On-disk response cache (SQLite at LLM_CACHE_PATH) keyed by SHA-256 of (model, messages, temperature, max_tokens), enabled by LLM_CACHE=true.
 - The API key is read only from the environment (.env), never logged, never committed.
 
 ---
@@ -213,7 +213,7 @@ The corpus must contain **at least** these documents so that every status is dem
 `data/eval/retrieval_val.jsonl` — **validation set** for weight fitting, ≥ 32 queries, worded differently from the
 test set: `{"id", "question", "as_of", "gold_doc_ids": [...]}`.
 
-`data/eval/examples.json` — 2 curated demo questions per status, served by `GET /api/examples`.
+`data/eval/examples.json` — 2 curated demo questions per status with explicit as_of dates, served by `GET /api/examples`.
 
 ---
 
@@ -335,7 +335,7 @@ S(q, d) = α·R + β·T + γ·A + δ·E − λ·C
 Weights live in `backend/app/scoring/weights.json` (`alpha, beta, gamma, delta, lambda`).
 Defaults before fitting: `0.40, 0.20, 0.15, 0.25, 0.30`.
 
-`make calibrate` fits two logistic regressions with balanced class weights on the top reranked
+`make calibrate` compares plain and class-balanced logistic regressions for R and E on the top reranked
 candidates in `retrieval_val.jsonl` only. Never fit on handwritten questions. For R, positive
 pairs are answerable queries paired with gold documents. All remaining pairs are negative.
 R is the fitted probability using the raw reranker logit and cosine of the normalized prefixed
@@ -344,7 +344,7 @@ with model IDs, feature order, coefficients, intercepts, fit date and sample cou
 or mismatched fits log a warning and fall back to sigmoid of the raw logit or QA margin.
 Choose TAU_REL and TAU_ANS at score splits maximizing candidate-level balanced accuracy
 using the fit labels and applying the answer-type guard for E. Report in-sample unweighted
-Brier loss before and after fitting, before the type guard.
+Brier loss before and after fitting, before the type guard. For each score select the plain fit if its Brier loss beats raw sigmoid and balanced accuracy falls by at most one percentage point relative to the balanced fit. Otherwise retain the balanced fit.
 
 ### 8.2 Temporal validity and T
 
@@ -420,13 +420,19 @@ Let *selected* = final top-k evidence; *relevant* = `R ≥ TAU_REL`; *answer-bea
 6. Otherwise → `CURRENT`
 
 Each rule appends a human-readable string to `StatusDecision.reasons`.
+For OUTDATED, use up to two relevant, answer-bearing expired sources as citations,
+latest valid_to first. Remove them from set_aside, retain expired validity, clear the
+set-aside reason and number them from one. If the classifier is absent, classifier
+and hybrid modes return the rule decision with reason `classifier not available`.
 
 ### 8.7 Generation prompts (`generation/prompts.py`)
 
 One system prompt + one status-specific instruction block per status (see §2 "What the answer must do").
 Evidence is passed as numbered blocks: `[n] (title | issuer | valid: from → to | source_type) text`.
 Rules for the LLM: use only the evidence, cite every factual sentence with `[n]`, ≤ 120 words, no speculation.
-Strip any `<think>…</think>` content from model output. Validate citations (drop out-of-range ids).
+Include the reference date and scope. Describe each relevant validity window separately.
+Strip reasoning preambles and `<think>…</think>` content. Accept [1], [1, 2] and [1][2],
+drop out-of-range IDs and flag uncited factual sentences. UNSUPPORTED bypasses generation.
 
 ### 8.8 Verification
 
@@ -444,6 +450,9 @@ CORPUS_DIR=./data/corpus
 INDEX_DIR=./data/index
 SQLITE_PATH=./data/chronoverity.db
 LLM_PROVIDER=openai_compatible                  # ollama | openai_compatible | mock
+LLM_CACHE=true
+LLM_CACHE_PATH=./data/llm_cache.db
+LLM_TIMEOUT_S=60
 OLLAMA_BASE_URL=http://localhost:11434
 OLLAMA_MODEL=qwen2.5:7b-instruct
 OPENAI_COMPAT_BASE_URL=https://api.groq.com/openai/v1
@@ -462,8 +471,8 @@ WEIGHTS_PATH=./backend/app/scoring/weights.json
 TOP_K_FIRST_STAGE=50
 TOP_K_RERANK=20
 TAU_DAYS=365
-TAU_REL=0.09373204188
-TAU_ANS=0.5618616732
+TAU_REL=0.02704676401
+TAU_ANS=0.06253419024
 SIM_MIN=0.7425095737
 THETA_CONTRA=0.70
 AUTHORITY_MARGIN=0.20

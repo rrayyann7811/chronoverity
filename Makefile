@@ -33,3 +33,7 @@ retrieval-check:
 .PHONY: calibrate
 calibrate:
 	PYTHONPATH=backend uv run --project backend python training/calibrate.py
+
+.PHONY: status-check
+status-check:
+	LLM_PROVIDER=mock PYTHONPATH=backend uv run --project backend python training/status_check.py

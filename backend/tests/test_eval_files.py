@@ -30,7 +30,6 @@ class Validation(Question):
 
 
 class Example(Question):
-    as_of: date | None
     status: AnswerStatus
 
 

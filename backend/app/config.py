@@ -15,6 +15,9 @@ class Settings(BaseSettings):
     INDEX_DIR: str = "./data/index"
     SQLITE_PATH: str = "./data/chronoverity.db"
     LLM_PROVIDER: Literal["ollama", "openai_compatible", "mock"] = "openai_compatible"
+    LLM_CACHE: bool = True
+    LLM_CACHE_PATH: str = "./data/llm_cache.db"
+    LLM_TIMEOUT_S: float = 60.0
     OLLAMA_BASE_URL: str = "http://localhost:11434"
     OLLAMA_MODEL: str = "qwen2.5:7b-instruct"
     OPENAI_COMPAT_BASE_URL: str = "https://api.groq.com/openai/v1"
@@ -35,8 +38,8 @@ class Settings(BaseSettings):
     TOP_K_FIRST_STAGE: int = 50
     TOP_K_RERANK: int = 20
     TAU_DAYS: int = 365
-    TAU_REL: float = 0.09373204188
-    TAU_ANS: float = 0.5618616732
+    TAU_REL: float = 0.02704676401
+    TAU_ANS: float = 0.06253419024
     SIM_MIN: float = 0.7425095737
     THETA_CONTRA: float = 0.70
     AUTHORITY_MARGIN: float = 0.20

@@ -45,35 +45,45 @@ def optimal(pos: list[float], neg: list[float]) -> tuple[float, float]:
 def fit_scores(
     key: str, names: list[str], samples: list[Sample], lines: list[str]
 ) -> tuple[Fit, float]:
-    """§3 and §8.4. Fit balanced probabilities and compare unweighted Brier losses."""
+    """§8.1. Prefer plain Platt scaling if Brier improves with ≤1 point BA loss."""
     x, y, _ = zip(*samples, strict=True)
-    model = LogisticRegression(
-        class_weight="balanced", random_state=42, max_iter=1000
-    ).fit(x, y)
-    fit = Fit(
-        names,
-        model.coef_[0].tolist(),
-        float(model.intercept_[0]),
-        sum(y),
-        len(y) - sum(y),
-    )
-    pos, neg = [], []
-    before, after = [], []
-    for values, label, item in samples:
-        probability = fit.predict(*values)
-        before.append((sigmoid(values[0]) - label) ** 2)
-        after.append((probability - label) ** 2)
-        if key == "R":
-            item.R = probability
-        else:
-            item.E = 0.0 if item.answerability_reason else probability
-            probability = item.E
-        (pos if label else neg).append(probability)
-    t, accuracy = optimal(pos, neg)
+    raw = mean((sigmoid(values[0]) - label) ** 2 for values, label, _ in samples)
+    results = []
+    for weight in ("balanced", None):
+        model = LogisticRegression(
+            class_weight=weight, random_state=42, max_iter=1000
+        ).fit(x, y)
+        fit = Fit(
+            names,
+            model.coef_[0].tolist(),
+            float(model.intercept_[0]),
+            sum(y),
+            len(y) - sum(y),
+        )
+        pos, neg, errors = [], [], []
+        for values, label, item in samples:
+            probability = fit.predict(*values)
+            errors.append((probability - label) ** 2)
+            if key == "E" and item.answerability_reason:
+                probability = 0.0
+            (pos if label else neg).append(probability)
+        threshold, accuracy = optimal(pos, neg)
+        results.append((fit, threshold, accuracy, mean(errors)))
+    plain = results[1][3] < raw and results[1][2] >= results[0][2] - 0.01
+    fit, t, _, _ = results[int(plain)]
+    for values, _, item in samples:
+        setattr(
+            item,
+            key,
+            0.0 if key == "E" and item.answerability_reason else fit.predict(*values),
+        )
     setting = "TAU_REL" if key == "R" else "TAU_ANS"
-    lines.append(
-        f"| {setting} | {t:.10g} | {accuracy:.6f} | {mean(before):.7f} | {mean(after):.7f} | {len(pos)} / {len(neg)} |"
-    )
+    for i, (_, cut, ba, loss) in enumerate(results):
+        name = ("balanced", "plain")[i]
+        marker = " (selected)" if i == plain else ""
+        lines.append(
+            f"| {setting} {name}{marker} | {cut:.10g} | {ba:.6f} | {raw:.7f} | {loss:.7f} | {fit.positive} / {fit.negative} |"
+        )
     return fit, t
 
 
@@ -189,9 +199,9 @@ def similarity(
 def main() -> None:
     settings = get_settings()
     lines = [
-        "# M3.1 validation calibration",
+        "# M4a validation calibration",
         "",
-        f"Reranker `{settings.RERANKER_MODEL}`. Both logistic fits use only retrieval_val.jsonl. Similarity also uses the separate two-topic validation controls in similarity_val.jsonl (s01–s08). These are in-sample metrics. Both fits use balanced class weights. Brier is mean squared probability error before and after the logistic fit, before type rejection. Thresholds maximize balanced accuracy on the labeled candidates after type rejection for E.",
+        f"Reranker `{settings.RERANKER_MODEL}`. Both logistic fits use only retrieval_val.jsonl. Similarity also uses the separate two-topic validation controls in similarity_val.jsonl (s01–s08). These are in-sample metrics. Select plain scaling if its Brier beats raw sigmoid and balanced accuracy drops by at most one percentage point versus balanced fitting. Brier is mean squared probability error before and after the logistic fit, before type rejection. Thresholds maximize balanced accuracy on the labeled candidates after type rejection for E.",
         "",
         "| Setting | Threshold | Balanced accuracy | Brier before | Brier after | Positive / negative |",
         "|---|---:|---:|---:|---:|---:|",

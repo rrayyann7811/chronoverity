@@ -71,3 +71,20 @@ BGE improved MRR but reached 2.388 GB with all four models. The
 [six debug requests](../results/scoring_debug.md) reproduce the two authority
 decisions, unresolved fees, scholarship rejection and both attendance windows.
 The 2023 query retains both versions without a conflict. /api/ask remains a mock.
+
+## 2026-12-17 — M4a providers, status rules, prompts and citations
+
+Implemented cached OpenAI-compatible and Ollama clients, a deterministic
+extractive mock, six ordered rules, expired evidence promotion, prompts and
+citation checks. Unsupported requests bypass the provider. All examples already
+had explicit dates, now required by the evaluation file test.
+
+Selected plain logistic fits for both scores on validation data. Brier loss
+fell from 0.0138481 to 0.0124935 for R and 0.0468268 to 0.0324135 for E
+versus raw sigmoid. Balanced accuracy stayed within one percentage point of
+the weighted fits. See [calibration](../results/calibration.md).
+
+Lint and 223 tests passed. The [status check](../results/status_check.md)
+matched all 12 examples with real retrieval and scoring, without LLM calls
+or relevance rule changes. Provider HTTP tests used fakes. Verification,
+pipeline assembly and replacing the mock /api/ask remain for M4b.
