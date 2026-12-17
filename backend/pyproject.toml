@@ -1,0 +1,29 @@
+[project]
+name = "chronoverity"
+version = "0.1.0"
+requires-python = "==3.11.*"
+dependencies = [
+    "fastapi", "uvicorn[standard]", "pydantic>=2", "pydantic-settings", "sqlmodel",
+    "python-frontmatter", "rank-bm25", "chromadb", "sentence-transformers",
+    "transformers", "torch", "dateparser", "python-dateutil", "httpx", "numpy", "scikit-learn",
+]
+
+[dependency-groups]
+dev = ["pytest", "pytest-asyncio", "ruff"]
+
+[tool.pytest.ini_options]
+addopts = "-m 'not slow'"
+asyncio_default_fixture_loop_scope = "function"
+markers = ["slow: requires real models"]
+pythonpath = ["."]
+
+[tool.uv.sources]
+torch = [{ index = "pytorch-cpu", marker = "sys_platform == 'linux'" }]
+
+[[tool.uv.index]]
+name = "pytorch-cpu"
+url = "https://download.pytorch.org/whl/cpu"
+explicit = true
+
+[tool.ruff]
+src = ["."]

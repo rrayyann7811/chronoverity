@@ -1,0 +1,525 @@
+# AGENTS.md — ChronoVerity AI
+
+> **This file is the single source of truth for this repository.**
+> Every coding agent (Codex or otherwise) must read it fully before making changes,
+> implement only the milestone it is asked to implement, and keep the code consistent with it.
+
+---
+
+## 1. What we are building
+
+**ChronoVerity AI** is a temporal, conflict-aware and self-verifying Retrieval-Augmented Generation (RAG) system.
+
+Conventional RAG retrieves "relevant" text and answers. ChronoVerity also decides **what kind of answer it is**:
+whether the evidence is current, outdated, valid only for a period, contradicted by an equally authoritative
+source, insufficient, or absent. Every answer is returned with one of six **answer statuses**, cited evidence,
+a per-document score breakdown, detected conflicts, and claim-level verification.
+
+The demo knowledge base is the policy documents of a **fictional** college, *Kestrelwood Institute of Technology*.
+All names, figures and documents in the demo corpus are invented.
+
+---
+
+## 2. The six answer statuses
+
+| Status | Meaning | What the answer must do |
+|---|---|---|
+| `CURRENT` | Supported by evidence valid at the reference date, with no unresolved conflict | Answer directly with citations |
+| `OUTDATED` | The only answer-bearing evidence has expired (validity ended before the reference date) and no valid replacement exists | Give the last known answer, state the date it stopped being valid, and warn it may no longer apply |
+| `PERIOD_SPECIFIC` | The answer holds only for a bounded period: the user asked about a specific past/future date or range, or the evidence is a temporary rule with an end date | Answer and state the exact validity window |
+| `CONTESTED` | Two or more evidence passages valid at the reference date contradict each other and the conflict cannot be resolved by supersession, authority or same-issuer recency | Present each position with its source; do not pick a side |
+| `INSUFFICIENT` | Relevant evidence exists but does not contain enough to answer definitively | Say what is known, what is missing; never guess |
+| `UNSUPPORTED` | Nothing relevant in the knowledge base | Say the knowledge base does not cover this. **No LLM call.** |
+
+Enum name in code: `AnswerStatus`. String values exactly as in the first column.
+
+---
+
+## 3. Pipeline (in order)
+
+1. **Temporal scope parsing** — detect explicit dates/years/ranges in the question (`dateparser` + regex for
+   years, academic years like `2023-24`, "as of", "in", "before", "after"). An explicit date in the question
+   overrides the `as_of` request field; `as_of` overrides today. Output: `TemporalScope`.
+2. **First-stage retrieval** — BM25 top `TOP_K_FIRST_STAGE` + dense (Chroma) top `TOP_K_FIRST_STAGE`,
+   fused with Reciprocal Rank Fusion (k = 60).
+3. **Re-ranking** — cross-encoder on the top `TOP_K_RERANK` fused candidates. `R = sigmoid(logit)`.
+   If `RERANKER_ENABLED=false`, `R` = min-max-normalised RRF score.
+4. **Temporal partition** — each candidate gets `validity_state` ∈ {`valid`, `expired`, `future`, `unknown`}
+   relative to the scope (§8.2). `expired` and `future` candidates go to the `set_aside` list with that reason.
+   If a valid document `supersedes` another, the superseded one is set aside with reason `superseded`.
+5. **Feature computation** for remaining candidates: `T`, `A`, `E`, then conflict detection → `C` (§8).
+   Resolved-conflict losers are set aside with reason `overridden_by_authority` or `overridden_by_recency`.
+6. **Final scoring** — `S = α·R + β·T + γ·A + δ·E − λ·C`; keep top `top_k` as `evidence` (1-based citation ids).
+7. **Status decision** — rules, classifier or hybrid (§8.6, §10).
+8. **Generation** — status-specific prompt (§8.7); the LLM must cite `[n]`. `UNSUPPORTED` skips the LLM.
+9. **Verification** — split the answer into claims; NLI entailment of each claim against its cited evidence.
+   If `support_rate < 0.5`, regenerate once with a stricter prompt; if it still fails, return an extractive
+   fallback (the answer sentences from the top evidence) and set `verification.passed=false`.
+10. **Response assembly** — `AskResponse` with trace and timings.
+
+---
+
+## 4. Repository layout
+
+```
+chronoverity/
+├── AGENTS.md
+├── README.md
+├── LICENSE                         # MIT
+├── Makefile
+├── docker-compose.yml
+├── .env.example
+├── .github/workflows/ci.yml
+├── docs/
+│   ├── PROGRESS.md                 # updated after every milestone
+│   ├── architecture.md
+│   └── images/
+├── backend/
+│   ├── pyproject.toml              # uv-managed, Python 3.11
+│   ├── Dockerfile
+│   ├── app/
+│   │   ├── main.py                 # FastAPI app, CORS, routers
+│   │   ├── config.py               # pydantic-settings Settings
+│   │   ├── schemas.py              # API contract (§7)
+│   │   ├── pipeline.py             # orchestrates §3
+│   │   ├── api/routes.py
+│   │   ├── db/                     # SQLModel tables + session
+│   │   ├── ingestion/              # loader.py, chunker.py, indexer.py
+│   │   ├── retrieval/              # bm25.py, dense.py, fusion.py, reranker.py
+│   │   ├── temporal/               # scope.py, validity.py
+│   │   ├── features/               # authority.py, answerability.py, temporal_score.py
+│   │   ├── conflict/               # nli.py, detector.py, resolver.py
+│   │   ├── scoring/                # scorer.py, weights.json
+│   │   ├── status/                 # rules.py, classifier.py, features.py, decide.py
+│   │   ├── generation/             # llm.py (providers), prompts.py, citations.py
+│   │   └── verification/           # claims.py, verifier.py
+│   └── tests/                      # unit tests; slow tests marked @pytest.mark.slow
+├── training/
+│   ├── generate_synthetic.py
+│   ├── train_status_classifier.py  # Colab-friendly
+│   ├── fit_weights.py
+│   ├── evaluate.py
+│   └── README.md
+├── data/
+│   ├── corpus/                     # demo documents (.md with YAML front matter)
+│   ├── eval/
+│   │   ├── handwritten.jsonl       # TEST set — never used for tuning
+│   │   ├── retrieval_val.jsonl     # VALIDATION set for weight fitting
+│   │   └── examples.json           # curated demo questions shown in the UI
+│   ├── synthetic/                  # generated (gitignored except a small sample)
+│   └── index/                      # Chroma + BM25 (gitignored)
+├── models/                         # trained classifier (gitignored; published to HF Hub)
+├── results/                        # eval outputs (eval_latest.json / .md)
+└── frontend/                       # Next.js App Router + TypeScript + Tailwind + shadcn/ui
+    ├── app/                        # / (Ask), /knowledge, /evaluation
+    ├── components/
+    └── lib/                        # api.ts, types.ts (mirrors schemas.py)
+```
+
+---
+
+## 5. Tech stack and models
+
+| Concern | Choice |
+|---|---|
+| Backend | Python 3.11, FastAPI, Pydantic v2, pydantic-settings, SQLModel (SQLite), uv, ruff, pytest |
+| Keyword retrieval | `rank-bm25` |
+| Dense retrieval | `sentence-transformers` with `BAAI/bge-small-en-v1.5`, stored in Chroma (persistent, local) |
+| Re-ranker | `BAAI/bge-reranker-base` (cross-encoder) |
+| NLI (conflicts + verification) | `cross-encoder/nli-deberta-v3-base` — **read label order from `model.config.id2label`, never hard-code** |
+| Answerability (E) | `deepset/roberta-base-squad2` |
+| Status classifier | fine-tuned `microsoft/deberta-v3-small` (6 classes) |
+| LLM | provider abstraction: `ollama` (default), `openai_compatible` (Groq / OpenRouter / LM Studio / etc.), `mock` (tests) |
+| Dates | `dateparser`, `python-dateutil` |
+| Frontend | Next.js (latest stable, App Router), TypeScript, Tailwind, shadcn/ui, lucide-react |
+| Packaging | Docker Compose (backend, frontend, optional `ollama` service under a compose profile) |
+| CI | GitHub Actions: ruff + pytest (backend, slow tests excluded), lint + build (frontend) |
+
+All models load lazily, once (cached), on `DEVICE=auto` (CUDA if available, else CPU).
+Every model wrapper implements a small `Protocol` so tests can inject fakes.
+
+---
+
+## 6. Data
+
+### 6.1 Document format
+
+Each file in `data/corpus/` is Markdown with YAML front matter:
+
+```yaml
+---
+doc_id: attendance-policy-v2          # unique, kebab-case
+title: Minimum Attendance Policy (Revised)
+topic: attendance                     # groups versions of the same subject
+version: 2
+issuer: Academic Council              # who issued it (used for same-issuer recency)
+source_type: official_policy          # see authority table §8.3
+authority: null                       # optional override in [0,1]
+published_date: 2023-06-15
+valid_from: 2023-07-01                # null = unknown
+valid_to: null                        # null = open-ended / still in force
+supersedes: attendance-policy-v1      # optional doc_id
+---
+Body text...
+```
+
+Chunking: split by headings/paragraphs, target ~120–220 words, overlap one sentence. Chunks inherit the
+document metadata. `chunk_id = f"{doc_id}#{n}"`.
+
+### 6.2 Demo corpus scenario matrix (fictional Kestrelwood Institute of Technology)
+
+The corpus must contain **at least** these documents so that every status is demonstrable:
+
+| Topic | Documents | Designed to demonstrate |
+|---|---|---|
+| attendance | v1: 75% minimum, valid 2019-07-01 → 2023-06-30; v2: 80%, valid 2023-07-01 → open, supersedes v1 | `CURRENT` today; `PERIOD_SPECIFIC` for "in 2021" |
+| grading | v1: relative grading, 2018-07-01 → 2024-06-30; v2: absolute grading, 2024-07-01 → open, supersedes v1 | `CURRENT`; `PERIOD_SPECIFIC` |
+| hostel-fee | 2022-23: ₹60,000; 2023-24: ₹65,000; 2024-25: ₹70,000 (each valid Jul 1 → Jun 30); **no later document** | `OUTDATED` today; `PERIOD_SPECIFIC` for "2023-24" |
+| library-hours | official handbook (official_policy, 2024-01-01 → open): 08:00–22:00; student blog (blog, published 2024-03-10): "open 24×7" | `CURRENT` with a conflict **resolved by authority** |
+| reevaluation-fee | Examination Cell circular (official_circular, 2025-01-10, open): ₹500 per paper; Finance Office circular (official_circular, 2025-01-12, open): ₹750 per paper | `CONTESTED` (different issuers, same tier) |
+| late-registration-waiver | waiver of late registration fee, valid 2026-11-01 → 2027-03-31 | `PERIOD_SPECIFIC` (temporary rule) |
+| merit-scholarship | policy says a merit scholarship exists and the CGPA cut-off is "notified annually by the Scholarship Committee"; **no cut-off document exists** | `INSUFFICIENT` for "What CGPA is needed?" |
+| online-exams | online exams permitted 2020-04-01 → 2021-12-31; no later document | `OUTDATED` for "Can students take exams online?" |
+| dress-code | fictional local news (news, 2023): "jeans banned"; official notice (official_policy, 2023 → open): no formal dress code except labs | `CURRENT`, resolved by authority |
+| distractors | 8–12 neutral documents (canteen, Wi-Fi, bus routes, sports, clubs, anti-ragging, ID cards) | noise |
+| — | nothing about placements, faculty salaries, or anything off-topic | `UNSUPPORTED` |
+
+### 6.3 Evaluation files
+
+`data/eval/handwritten.jsonl` — **test set**, ≥ 42 questions, ≥ 6 per status, explicit `as_of` for determinism
+(use `2026-12-15` for "today" questions):
+
+```json
+{"id": "q001", "question": "What is the minimum attendance requirement?", "as_of": "2026-12-15",
+ "expected_status": "CURRENT", "expected_answer_contains": ["80%"], "notes": "v2 supersedes v1"}
+```
+
+`data/eval/retrieval_val.jsonl` — **validation set** for weight fitting, ≥ 30 queries, worded differently from the
+test set: `{"id", "question", "as_of", "gold_doc_ids": [...]}`.
+
+`data/eval/examples.json` — 2 curated demo questions per status, served by `GET /api/examples`.
+
+---
+
+## 7. API contract (`backend/app/schemas.py` ⇄ `frontend/lib/types.ts`)
+
+These must stay in sync. Change both or neither.
+
+```python
+class AnswerStatus(str, Enum):
+    CURRENT = "CURRENT"; OUTDATED = "OUTDATED"; PERIOD_SPECIFIC = "PERIOD_SPECIFIC"
+    CONTESTED = "CONTESTED"; INSUFFICIENT = "INSUFFICIENT"; UNSUPPORTED = "UNSUPPORTED"
+
+class AskRequest(BaseModel):
+    question: str            # 1..500 chars
+    as_of: date | None = None
+    top_k: int = 6           # 1..10
+    debug: bool = True
+
+class TemporalScope(BaseModel):
+    kind: Literal["implicit_now", "explicit_point", "explicit_range"]
+    reference_date: date
+    start: date | None = None
+    end: date | None = None
+    matched_text: str | None = None
+
+class ScoreBreakdown(BaseModel):
+    R: float; T: float; A: float; E: float; C: float; S: float
+
+class Evidence(BaseModel):
+    id: int                  # 1-based citation number (0 for set-aside items)
+    doc_id: str; chunk_id: str; title: str; issuer: str; source_type: str
+    authority: float
+    published_date: date
+    valid_from: date | None; valid_to: date | None
+    validity_state: Literal["valid", "expired", "future", "unknown"]
+    set_aside_reason: Literal["expired", "future", "superseded",
+                              "overridden_by_authority", "overridden_by_recency"] | None = None
+    snippet: str
+    answer_span: str | None = None
+    scores: ScoreBreakdown
+
+class Conflict(BaseModel):
+    chunk_a: str; chunk_b: str
+    sentence_a: str; sentence_b: str
+    contradiction_prob: float
+    resolved: bool
+    resolution: Literal["supersedes", "authority", "same_issuer_recency"] | None = None
+    winner: str | None = None   # chunk_id
+
+class Claim(BaseModel):
+    text: str; supported: bool; entailment: float; evidence_id: int | None
+
+class Verification(BaseModel):
+    claims: list[Claim]; support_rate: float; passed: bool; regenerated: bool
+
+class StatusDecision(BaseModel):
+    status: AnswerStatus
+    confidence: float
+    source: Literal["rules", "classifier", "hybrid"]
+    rule_status: AnswerStatus
+    classifier_status: AnswerStatus | None = None
+    classifier_probs: dict[str, float] | None = None
+    reasons: list[str]
+
+class Trace(BaseModel):
+    timings_ms: dict[str, float]
+    candidates_first_stage: int
+    set_aside_count: int
+    llm_model: str
+
+class AskResponse(BaseModel):
+    question: str
+    answer: str
+    status: AnswerStatus
+    status_decision: StatusDecision
+    temporal_scope: TemporalScope
+    evidence: list[Evidence]
+    set_aside: list[Evidence]
+    conflicts: list[Conflict]
+    verification: Verification | None
+    trace: Trace | None
+
+class DocumentSummary(BaseModel):
+    doc_id: str; title: str; topic: str; version: int | None; issuer: str; source_type: str
+    authority: float; published_date: date; valid_from: date | None; valid_to: date | None
+    supersedes: str | None; superseded_by: str | None
+
+class DocumentDetail(DocumentSummary):
+    content: str
+```
+
+Endpoints (prefix `/api`):
+
+| Method | Path | Returns |
+|---|---|---|
+| GET | `/health` | `{status, version, llm_provider, status_mode}` |
+| POST | `/ask` | `AskResponse` |
+| GET | `/documents` | `list[DocumentSummary]` (filter `?topic=`) |
+| GET | `/documents/{doc_id}` | `DocumentDetail` |
+| GET | `/topics/{topic}/timeline` | versions of a topic ordered by `valid_from` |
+| POST | `/ingest` | rebuilds indexes; `{documents, chunks}` |
+| GET | `/examples` | contents of `data/eval/examples.json` |
+| GET | `/eval/latest` | contents of `results/eval_latest.json` (404 if absent) |
+
+---
+
+## 8. Algorithms and math
+
+All feature values are in **[0, 1]**.
+
+### 8.1 Ranking function
+
+```
+S(q, d) = α·R + β·T + γ·A + δ·E − λ·C
+```
+
+Weights live in `backend/app/scoring/weights.json` (`alpha, beta, gamma, delta, lambda`).
+Defaults before fitting: `0.40, 0.20, 0.15, 0.25, 0.30`.
+
+### 8.2 Temporal validity and T
+
+Validity interval `[valid_from, valid_to]` (open ends allowed).
+- `implicit_now` / `explicit_point`: valid if the interval contains `reference_date`.
+- `explicit_range`: valid if the interval **overlaps** `[start, end]`.
+- `valid_from` null → `unknown`.
+- Ended before the scope → `expired`; starts after the scope → `future`.
+
+`T`:
+- `valid` → 1.0
+- `unknown` → `exp(−|reference_date − published_date|.days / TAU_DAYS)`
+- `expired` / `future` (only for set-aside display) → `exp(−gap_days / TAU_DAYS)`, where `gap_days` is the distance from the scope to the interval
+
+### 8.3 Authority A
+
+| source_type | A |
+|---|---|
+| regulator | 1.00 |
+| official_policy | 0.90 |
+| official_circular | 0.85 |
+| department_notice | 0.70 |
+| news | 0.50 |
+| blog | 0.30 |
+| forum | 0.20 |
+
+A front-matter `authority` value overrides the table.
+
+### 8.4 Evidence/answerability E (per chunk)
+
+Run the SQuAD2 QA model on (question, chunk). Using start/end logits:
+`E = sigmoid(best_span_score − null_score)` where `null_score = start_logit[CLS] + end_logit[CLS]`.
+Also store `answer_span` and the **answer sentence** (the sentence containing the span).
+Note: set-level sufficiency is decided in §8.6, not here.
+
+### 8.5 Conflict detection, resolution and C
+
+Among the top `M = 10` non-set-aside candidates by preliminary score `αR + βT + γA + δE`:
+1. Consider pairs where both have `E ≥ 0.3` and their normalised answer spans differ.
+2. `p = max(NLI(sent_i → sent_j).contradiction, NLI(sent_j → sent_i).contradiction)` on the answer sentences.
+3. If `p ≥ THETA_CONTRA` → conflict. Resolve in this order:
+   1. one `supersedes` the other → newer wins (`supersedes`)
+   2. `|A_i − A_j| ≥ AUTHORITY_MARGIN` → higher authority wins (`authority`)
+   3. same `issuer` → later `published_date` wins (`same_issuer_recency`)
+   4. otherwise **unresolved**
+4. Resolved losers → `set_aside` (`overridden_by_authority` / `overridden_by_recency`; `superseded` for rule 1).
+5. `C_i = max p` over **unresolved** conflicts involving chunk *i*; 0 if none.
+
+### 8.6 Rule-based status (evaluated in order; first match wins)
+
+Let *selected* = final top-k evidence; *relevant* = `R ≥ TAU_REL`; *answer-bearing* = `E ≥ TAU_ANS`.
+
+1. No candidate (including set-aside) is relevant → `UNSUPPORTED`
+2. Scope is `implicit_now`, no non-set-aside candidate is relevant ∧ answer-bearing, but an `expired` one is → `OUTDATED`
+3. An unresolved conflict exists among *selected* → `CONTESTED`
+4. `max E` over *selected* `< TAU_ANS` → `INSUFFICIENT`
+5. Scope is explicit (point/range not containing today), **or** the top evidence has a finite `valid_to` → `PERIOD_SPECIFIC`
+6. Otherwise → `CURRENT`
+
+Each rule appends a human-readable string to `StatusDecision.reasons`.
+
+### 8.7 Generation prompts (`generation/prompts.py`)
+
+One system prompt + one status-specific instruction block per status (see §2 "What the answer must do").
+Evidence is passed as numbered blocks: `[n] (title | issuer | valid: from → to | source_type) text`.
+Rules for the LLM: use only the evidence, cite every factual sentence with `[n]`, ≤ 120 words, no speculation.
+Strip any `<think>…</think>` content from model output. Validate citations (drop out-of-range ids).
+
+### 8.8 Verification
+
+Split the answer into sentences (claims), ignoring citation markers. For each claim, entailment =
+max NLI entailment over its cited evidence chunks (or over all selected evidence if it has no citation).
+`supported = entailment ≥ 0.5`. `support_rate = supported / total`. `passed = support_rate ≥ 0.5`.
+
+---
+
+## 9. Configuration (`.env` → `app/config.py`)
+
+```
+APP_ENV=dev
+CORPUS_DIR=./data/corpus
+INDEX_DIR=./data/index
+SQLITE_PATH=./data/chronoverity.db
+LLM_PROVIDER=ollama                  # ollama | openai_compatible | mock
+OLLAMA_BASE_URL=http://localhost:11434
+OLLAMA_MODEL=qwen2.5:7b-instruct
+OPENAI_COMPAT_BASE_URL=
+OPENAI_COMPAT_API_KEY=
+OPENAI_COMPAT_MODEL=
+EMBEDDING_MODEL=BAAI/bge-small-en-v1.5
+RERANKER_MODEL=BAAI/bge-reranker-base
+RERANKER_ENABLED=true
+NLI_MODEL=cross-encoder/nli-deberta-v3-base
+QA_MODEL=deepset/roberta-base-squad2
+STATUS_MODE=rules                    # rules | classifier | hybrid
+STATUS_CLASSIFIER_PATH=./models/status-classifier
+CLASSIFIER_MIN_CONFIDENCE=0.60
+WEIGHTS_PATH=./backend/app/scoring/weights.json
+TOP_K_FIRST_STAGE=50
+TOP_K_RERANK=20
+TAU_DAYS=365
+TAU_REL=0.30
+TAU_ANS=0.40
+THETA_CONTRA=0.70
+AUTHORITY_MARGIN=0.20
+DEVICE=auto
+CORS_ORIGINS=http://localhost:3000
+```
+
+---
+
+## 10. Training and evaluation
+
+### 10.1 Synthetic data (`training/generate_synthetic.py`)
+- **Programmatic**, not LLM-labelled: build fact timelines (entity, attribute, value, validity, issuer,
+  source_type) for **invented domains different from the demo corpus** (fictional companies, city
+  services, sports leagues, clubs), then assemble (question, scope, evidence set) examples whose status
+  label follows §8.6 by construction. Vary templates and paraphrases. Optional LLM paraphrasing behind a flag.
+- ~6,000 examples, balanced across the 6 classes. Split train/val/test **by fact group** (no leakage).
+- Output JSONL in `data/synthetic/` plus a 50-row committed sample.
+
+### 10.2 Status classifier (`training/train_status_classifier.py`)
+- Base `microsoft/deberta-v3-small`, 6 labels, max length 512, 3 epochs, lr 3e-5, batch 16, fp16 if CUDA, seed 42.
+- Input text is built **only** by `backend/app/status/features.py::build_classifier_input()`
+  (shared by training and inference — no train/serve skew). Format:
+  `question | as_of | scope_kind | [1] (valid_from→valid_to; source_type; A=..; state) text … [k] …`
+- Saves to `models/status-classifier/` with `label_map.json` and `metrics.json` (accuracy, macro-F1,
+  per-class F1, confusion matrix). Optional `--push-to-hub <repo>`.
+- Must run unchanged on Google Colab (free T4).
+
+### 10.3 Hybrid status decision (`status/decide.py`)
+- `rules`: §8.6 only.
+- `classifier`: classifier argmax.
+- `hybrid`: `UNSUPPORTED` from rules is final; otherwise use the classifier if its confidence
+  ≥ `CLASSIFIER_MIN_CONFIDENCE`, else the rule status. Always fill both `rule_status` and `classifier_status`.
+
+### 10.4 Weight fitting (`training/fit_weights.py`)
+Grid search on `retrieval_val.jsonl`: α+β+γ+δ = 1 on a 0.1 grid, λ ∈ {0, 0.1, …, 0.5}.
+Objective: MRR of the first gold document among valid evidence. Write `weights.json` and a log of the top 10 settings.
+
+### 10.5 Evaluation (`training/evaluate.py`)
+Runs on `handwritten.jsonl` (test only). Configurations:
+1. `vanilla` — R only, no temporal filter, status always `CURRENT` unless nothing retrieved
+2. `+temporal`
+3. `+authority+conflict`
+4. `full-rules`
+5. `full-hybrid` (with classifier)
+
+Metrics: status accuracy, macro-F1, per-class F1, confusion matrix, answer-contains accuracy (needs LLM;
+skip with `--no-llm`), abstention precision/recall (abstain = `INSUFFICIENT` or `UNSUPPORTED`),
+citation validity, mean verification support rate, mean latency.
+Writes `results/eval_latest.json` and `results/eval_latest.md`.
+
+---
+
+## 11. Frontend
+
+Pages:
+- **`/` Ask** — question box, **as-of date picker** ("time travel"), example-question chips (from `/api/examples`, one row per status).
+  The answer view shows:
+  - `StatusBadge` (CURRENT green, OUTDATED amber, PERIOD_SPECIFIC blue, CONTESTED purple, INSUFFICIENT orange, UNSUPPORTED slate) with confidence and reasons on hover
+  - `AnswerCard` — answer text with `[n]` rendered as hoverable citation chips
+  - `EvidenceTimeline` — horizontal validity bars per document, with a vertical line at the reference date; set-aside items greyed with their reason
+  - `ScoreBreakdown` — table/bars of R, T, A, E, C, S per evidence item
+  - `ConflictPanel` — sentence pairs, contradiction probability, resolution and winner
+  - `VerificationPanel` — claims with ✓/✗ and entailment
+  - `TracePanel` (collapsible) — stage timings, counts, model names
+- **`/knowledge`** — documents grouped by topic, version timeline per topic, document viewer.
+- **`/evaluation`** — renders `/api/eval/latest`: configuration comparison table, confusion matrix, per-class F1.
+
+Clean, modern, responsive, dark-mode aware. Loading skeletons and error states. No mock data once the backend exists.
+
+---
+
+## 12. Working rules for agents
+
+1. Read this file first. Implement **only** the milestone you are asked for. Do not refactor unrelated code.
+2. Keep `schemas.py` and `frontend/lib/types.ts` identical in meaning.
+3. Unit tests must **not** download models or call an LLM: use `LLM_PROVIDER=mock` and inject fake model
+   wrappers. Tests that need real models are marked `@pytest.mark.slow` and excluded by default.
+4. Type hints everywhere; small functions; docstrings on every scoring/math function citing the § of this file.
+5. Use `logging`, not `print`. Set seeds wherever randomness is involved.
+6. Never commit secrets, `.env`, model weights, `data/index/`, or full synthetic data.
+7. If something is ambiguous, choose the simplest option consistent with this file and note it in the report.
+8. If you cannot install packages or run commands in your sandbox, still write the files and list the exact
+   commands the human must run.
+9. After each milestone: run `make lint` and `make test`, append a dated entry to `docs/PROGRESS.md`, and commit
+   with a Conventional Commit message (e.g. `feat(retrieval): hybrid BM25+dense with RRF (M2)`).
+10. **End every milestone with a report** containing: (a) files created/changed, (b) commands run and their
+    results, (c) test summary, (d) deviations from AGENTS.md and why, (e) manual steps for the human, (f) known issues.
+
+---
+
+## 13. Milestones
+
+| ID | Scope | Done when |
+|---|---|---|
+| **M0** | Scaffold: layout, tooling, config, schemas, `/health`, mock `/ask`, Next.js skeleton, Makefile, Docker, CI, MIT license | `make test` passes; `/api/health` OK; frontend shows mock answer |
+| **M1** | Demo corpus (§6.2) + eval files (§6.3) + ingestion: front matter, chunking, SQLite metadata, Chroma + BM25 indexes, `/ingest`, `/documents`, `/topics/{topic}/timeline`, `/examples` | `make ingest` builds indexes; document endpoints work; tests pass |
+| **M2** | Retrieval (BM25, dense, RRF, reranker) + temporal scope parsing + validity partition + `T` | Unit tests for scope parsing (≥ 15 cases) and validity; retrieval smoke test |
+| **M3** | `A`, `E`, conflict detection/resolution, `C`, scorer with `weights.json` | Library-hours and dress-code conflicts resolve by authority; re-evaluation fee stays unresolved |
+| **M4** | LLM providers, prompts, citations, verification, rule-based status, full `/ask` pipeline with trace | All six statuses reproducible with the `examples.json` questions in `rules` mode |
+| **M5** | Synthetic generator, classifier training script, weight fitting | Classifier trains on Colab; `metrics.json` produced; `weights.json` fitted |
+| **M6** | Classifier inference + hybrid decision + evaluation harness + baselines | `results/eval_latest.md` generated with all 5 configurations |
+| **M7** | Frontend Ask page with all components in §11 | All panels render real backend data |
+| **M8** | `/knowledge` and `/evaluation` pages, polish, dark mode, responsive | Lighthouse-clean, no console errors |
+| **M9** | Docker Compose full stack, README (demo GIF, architecture diagram, results, quickstart, model card link, limitations), `docs/architecture.md`, CI green | Fresh clone → `docker compose up` works |

@@ -1,0 +1,21 @@
+.PHONY: setup dev-backend dev-frontend test lint ingest eval
+
+setup:
+	uv sync --project backend
+	npm ci --prefix frontend
+
+dev-backend:
+	uv run --project backend uvicorn app.main:app --app-dir backend --reload --reload-dir backend/app
+
+dev-frontend:
+	npm run dev --prefix frontend
+
+test:
+	cd backend && LLM_PROVIDER=mock uv run pytest
+
+lint:
+	uv run --project backend ruff check backend training
+	npm run lint --prefix frontend
+
+ingest eval:
+	@echo "not implemented yet"

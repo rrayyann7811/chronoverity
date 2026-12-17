@@ -1,0 +1,45 @@
+from functools import lru_cache
+from pathlib import Path
+from typing import Literal
+
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+
+class Settings(BaseSettings):
+    model_config = SettingsConfigDict(
+        env_file=Path(__file__).resolve().parents[2] / ".env", extra="ignore"
+    )
+
+    APP_ENV: str = "dev"
+    CORPUS_DIR: str = "./data/corpus"
+    INDEX_DIR: str = "./data/index"
+    SQLITE_PATH: str = "./data/chronoverity.db"
+    LLM_PROVIDER: Literal["ollama", "openai_compatible", "mock"] = "ollama"
+    OLLAMA_BASE_URL: str = "http://localhost:11434"
+    OLLAMA_MODEL: str = "qwen2.5:7b-instruct"
+    OPENAI_COMPAT_BASE_URL: str = ""
+    OPENAI_COMPAT_API_KEY: str = ""
+    OPENAI_COMPAT_MODEL: str = ""
+    EMBEDDING_MODEL: str = "BAAI/bge-small-en-v1.5"
+    RERANKER_MODEL: str = "BAAI/bge-reranker-base"
+    RERANKER_ENABLED: bool = True
+    NLI_MODEL: str = "cross-encoder/nli-deberta-v3-base"
+    QA_MODEL: str = "deepset/roberta-base-squad2"
+    STATUS_MODE: Literal["rules", "classifier", "hybrid"] = "rules"
+    STATUS_CLASSIFIER_PATH: str = "./models/status-classifier"
+    CLASSIFIER_MIN_CONFIDENCE: float = 0.60
+    WEIGHTS_PATH: str = "./backend/app/scoring/weights.json"
+    TOP_K_FIRST_STAGE: int = 50
+    TOP_K_RERANK: int = 20
+    TAU_DAYS: int = 365
+    TAU_REL: float = 0.30
+    TAU_ANS: float = 0.40
+    THETA_CONTRA: float = 0.70
+    AUTHORITY_MARGIN: float = 0.20
+    DEVICE: str = "auto"
+    CORS_ORIGINS: str = "http://localhost:3000"
+
+
+@lru_cache
+def get_settings() -> Settings:
+    return Settings()
