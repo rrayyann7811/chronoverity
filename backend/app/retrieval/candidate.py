@@ -32,3 +32,7 @@ class Candidate:
     preliminary: float = 0
     answer_span: str | None = None
     answer_sentence: str | None = None
+    dense_cosine: float = 0
+    reranker_logit: float = 0
+    qa_margin: float | None = None
+    answerability_reason: str | None = None

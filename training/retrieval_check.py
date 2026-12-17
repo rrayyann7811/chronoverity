@@ -9,6 +9,7 @@ from app.config import ROOT
 from app.retrieval.candidate import Candidate
 from app.retrieval.retriever import Mode, get_retriever
 from app.temporal.scope import content_query, parse_scope
+from memory import measure_mps
 
 MODES: tuple[Mode, ...] = ("BM25", "Dense", "RRF", "RRF + reranker")
 
@@ -65,4 +66,5 @@ def main() -> None:
 
 if __name__ == "__main__":
     logging.basicConfig(level=logging.INFO)
-    main()
+    with measure_mps():
+        main()

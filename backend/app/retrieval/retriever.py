@@ -26,6 +26,15 @@ from app.temporal.validity import partition
 Mode = Literal["BM25", "Dense", "RRF", "RRF + reranker"]
 
 
+Rankings = tuple[list[str], list[str], dict[str, float]]
+
+
+class DenseSearch(Protocol):
+    def search_with_cosines(
+        self, question: str, k: int, lexical: list[str]
+    ) -> tuple[list[str], dict[str, float]]: ...
+
+
 class Search(Protocol):
     def search(self, question: str, k: int) -> list[str]: ...
 
@@ -42,7 +51,7 @@ class Retriever:
         self,
         settings: Settings,
         bm25: Search,
-        dense: Search,
+        dense: DenseSearch,
         records: dict[str, tuple[Chunk, Document]],
         reranker: Reranker | None = None,
     ) -> None:
@@ -52,26 +61,24 @@ class Retriever:
         self.records = records
         self.reranker = reranker
 
-    def first_stage(
-        self, question: str, timings: dict[str, float]
-    ) -> tuple[list[str], list[str]]:
+    def first_stage(self, question: str, timings: dict[str, float]) -> Rankings:
         k = self.settings.TOP_K_FIRST_STAGE
         with timed(timings, "bm25"):
             lexical = self.bm25.search(question, k)
         with timed(timings, "dense"):
-            semantic = self.dense.search(question, k)
-        return lexical, semantic
+            semantic, cosines = self.dense.search_with_cosines(question, k, lexical)
+        return lexical, semantic, cosines
 
     def rank(
         self,
         question: str,
         scope: TemporalScope,
-        rankings: tuple[list[str], list[str]],
+        rankings: Rankings,
         mode: Mode,
         timings: dict[str, float],
     ) -> list[Candidate]:
         with timed(timings, "fusion"):
-            lexical, semantic = rankings
+            lexical, semantic, cosines = rankings
             if mode == "BM25":
                 semantic = []
             elif mode == "Dense":
@@ -80,7 +87,13 @@ class Retriever:
             dense = {key: i for i, key in enumerate(semantic, 1)}
             scores = rrf(lexical, semantic)
             items = [
-                Candidate(*self.records[key], bm.get(key), dense.get(key), score)
+                Candidate(
+                    *self.records[key],
+                    bm.get(key),
+                    dense.get(key),
+                    score,
+                    dense_cosine=cosines[key],
+                )
                 for key, score in scores.items()
             ]
         with timed(timings, "rerank"):
@@ -89,7 +102,7 @@ class Retriever:
                 items = items[: self.settings.TOP_K_RERANK]
                 if self.settings.RERANKER_ENABLED:
                     model = self.reranker or get_reranker()
-            rerank(question, items, model)
+            rerank(question, items, model, self.settings.RERANKER_MODEL)
         with timed(timings, "partition"):
             partition(items, scope)
         with timed(timings, "temporal_score"):

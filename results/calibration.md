@@ -1,32 +1,26 @@
-# M3 validation calibration
+# M3.1 validation calibration
 
-Only retrieval_val.jsonl was used. Relevance uses one maximum per query including set-aside candidates. Answerability uses one observation per gold chunk. Thresholds maximize balanced accuracy at score midpoints, taking the lowest tied cutoff.
+Reranker `cross-encoder/ms-marco-MiniLM-L-6-v2`. Both logistic fits use only retrieval_val.jsonl. Similarity also uses the separate two-topic validation controls in similarity_val.jsonl (s01–s08). These are in-sample metrics. Both fits use balanced class weights. Brier is mean squared probability error before and after the logistic fit, before type rejection. Thresholds maximize balanced accuracy on the labeled candidates after type rejection for E.
 
-| Setting | Threshold | True positives | True negatives | Balanced accuracy |
-|---|---:|---:|---:|---:|
-| TAU_REL | 0.0007822239173 | 30/32 | 12/12 | 0.9688 |
-| TAU_ANS | 2.939060637e-06 | 30/34 | 6/8 | 0.8162 |
+| Setting | Threshold | Balanced accuracy | Brier before | Brier after | Positive / negative |
+|---|---:|---:|---:|---:|---:|
+| TAU_REL | 0.09373204188 | 0.972167 | 0.0138481 | 0.0265691 | 34 / 1006 |
+| TAU_ANS | 0.5618616732 | 0.834355 | 0.0468268 | 0.1106194 | 34 / 614 |
+| SIM_MIN | 0.7425095737 | 1.000000 | — | — | 3 / 5 |
 
-## Contradiction check
+## Conflict guard
 
-The first sentence under clause 1 of each current or undated notice tests NLI directly. The last column shows the maximum over eligible QA pairs on validation queries. A dash means the pair never passed the detector filters.
+The cutoff bisects the gap between the strongest negative and the weakest designed pair.
 
-| Document pair | Primary claims | Eligible QA |
-|---|---:|---:|
-| dress-news / dress-notice | 0.999270 | — |
-| library-blog / library-handbook | 0.998180 | — |
-| reevaluation-exam / reevaluation-finance | 0.996473 | 0.996841 |
-| canteen / lost-property | 0.999562 | — |
-| lost-property / printing | 0.999192 | — |
-| gardens / lost-property | 0.999159 | — |
-| bus-routes / gardens | 0.999123 | — |
-| gardens / sports | 0.998977 | — |
+Designed pairs use their first body claims. Other rows are all non-designed pairs passing the top-ten, R, E, distinct-document, span and interval filters before the cosine test. THETA_CONTRA stays at 0.70.
 
-Highest non-designed pairs passing QA filters across validation queries
-
-- online-exams / printing (0.980623)
-- merit-scholarship / wifi (0.034130)
-- merit-scholarship / registration-waiver (0.010691)
-- registration-waiver / wifi (0.004190)
-
-Keep THETA_CONTRA at 0.70. Three designed pairs are too few to fit a reliable cutoff. Lowering it cannot recover pairs rejected before NLI, and unrelated claims can also receive high contradiction scores.
+| Source | Documents | BGE cosine |
+|---|---|---:|
+| Designed | library-blog / library-handbook | 0.7774063 |
+| Designed | dress-news / dress-notice | 0.9074662 |
+| Designed | reevaluation-exam / reevaluation-finance | 0.9218357 |
+| v029 | canteen / registration-waiver | 0.4969937 |
+| s02 | id-cards / reevaluation-exam | 0.7076128 |
+| s02 | id-cards / reevaluation-finance | 0.6891332 |
+| s04 | bus-routes / library-handbook | 0.4938068 |
+| s08 | anti-ragging / merit-scholarship | 0.5845708 |

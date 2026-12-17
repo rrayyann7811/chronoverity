@@ -1,142 +1,212 @@
-"""Calibrate on the retrieval validation set only (§§6.3, 8.4–8.6)."""
+"""Validation-only logistic calibration and conflict diagnostics (§§3, 8.4–8.5)."""
 
 import json
 import logging
+from dataclasses import asdict
 from datetime import date
-from itertools import combinations, pairwise
+from itertools import pairwise
+from statistics import mean
 
-from app.config import ROOT
-from app.conflict.detector import contradictions, eligible_pairs
+from app.config import ROOT, get_settings
+from app.conflict.detector import eligible_pairs, sentence_cosines
 from app.conflict.nli import get_nli
 from app.features.answerability import get_qa
+from app.ingestion.indexer import get_embedder
+from app.retrieval.candidate import Candidate
 from app.retrieval.retriever import get_retriever
-from app.scoring.scorer import features, load_weights
+from app.scoring.calibration import PATH, Fit, sigmoid
+from app.scoring.scorer import features, load_weights, preliminary
 from app.temporal.scope import content_query, parse_scope
-from app.text import split_sentences
+from app.text import model_text, split_sentences
+from memory import measure_mps
+from sklearn.linear_model import LogisticRegression
 
-DESIGNED = {
-    tuple(sorted(pair))
-    for pair in [
-        ("library-handbook", "library-blog"),
-        ("dress-notice", "dress-news"),
-        ("reevaluation-exam", "reevaluation-finance"),
-    ]
-}
-Pair = tuple[str, str]
+DESIGNED = [
+    ("library-blog", "library-handbook"),
+    ("dress-news", "dress-notice"),
+    ("reevaluation-exam", "reevaluation-finance"),
+]
+Sample = tuple[list[float], bool, Candidate]
 
 
-def optimal(
-    positive: list[float], negative: list[float]
-) -> tuple[float, float, int, int]:
-    """§8.6. Maximize (sensitivity + specificity)/2 over all distinct score splits."""
-    values = sorted(set(positive + negative))
+def optimal(pos: list[float], neg: list[float]) -> tuple[float, float]:
+    """§8.6. Maximize balanced accuracy at distinct score midpoints."""
+    values = sorted(set(pos + neg))
     cuts = [0.0, *[(a + b) / 2 for a, b in pairwise(values)], 1.0]
 
-    def counts(t: float) -> tuple[int, int]:
-        """§8.6. Count true positives and true negatives at the proposed cutoff."""
-        return sum(x >= t for x in positive), sum(x < t for x in negative)
-
     def objective(t: float) -> int:
-        """§8.6. Integer numerator of balanced accuracy for exact tie handling."""
-        tp, tn = counts(t)
-        return tp * len(negative) + tn * len(positive)
+        """§8.6. Integer numerator of sensitivity plus specificity."""
+        return sum(x >= t for x in pos) * len(neg) + sum(x < t for x in neg) * len(pos)
 
-    best = max(cuts, key=objective)
-    return best, objective(best) / (2 * len(positive) * len(negative)), *counts(best)
-
-
-def check_pairs(claims: dict[str, str], extracted: dict[Pair, set[Pair]]) -> list[str]:
-    """§8.5. Contrast primary claims and QA-selected sentence pairs bidirectionally."""
-    pairs = list(combinations(sorted(claims), 2))
-    nli = get_nli()
-    scores = contradictions([(claims[a], claims[b]) for a, b in pairs], nli)
-    primary = dict(zip(pairs, scores, strict=True))
-    observed: dict[Pair, float] = {}
-    for key, examples in extracted.items():
-        observed[key] = max(contradictions(sorted(examples), nli))
-    lines = [
-        "## Contradiction check",
-        "",
-        "The first sentence under clause 1 of each current or undated notice tests NLI directly. The last column shows the maximum over eligible QA pairs on validation queries. A dash means the pair never passed the detector filters.",
-        "",
-        "| Document pair | Primary claims | Eligible QA |",
-        "|---|---:|---:|",
-    ]
-    for key in (
-        sorted(DESIGNED)
-        + sorted(set(primary) - DESIGNED, key=primary.get, reverse=True)[:5]
-    ):
-        actual = f"{observed[key]:.6f}" if key in observed else "—"
-        lines.append(f"| {' / '.join(key)} | {primary[key]:.6f} | {actual} |")
-    negatives = sorted(set(observed) - DESIGNED, key=observed.get, reverse=True)
-    lines += [
-        "",
-        "Highest non-designed pairs passing QA filters across validation queries",
-        "",
-    ]
-    for key in negatives[:5]:
-        lines.append(f"- {' / '.join(key)} ({observed[key]:.6f})")
-    if not negatives:
-        lines.append("No non-designed pairs passed.")
-    lines += [
-        "",
-        "Keep THETA_CONTRA at 0.70. Three designed pairs are too few to fit a reliable cutoff. Lowering it cannot recover pairs rejected before NLI, and unrelated claims can also receive high contradiction scores.",
-    ]
-    return lines
+    t = max(cuts, key=objective)
+    return t, objective(t) / (2 * len(pos) * len(neg))
 
 
-def main() -> None:
+def fit_scores(
+    key: str, names: list[str], samples: list[Sample], lines: list[str]
+) -> tuple[Fit, float]:
+    """§3 and §8.4. Fit balanced probabilities and compare unweighted Brier losses."""
+    x, y, _ = zip(*samples, strict=True)
+    model = LogisticRegression(
+        class_weight="balanced", random_state=42, max_iter=1000
+    ).fit(x, y)
+    fit = Fit(
+        names,
+        model.coef_[0].tolist(),
+        float(model.intercept_[0]),
+        sum(y),
+        len(y) - sum(y),
+    )
+    pos, neg = [], []
+    before, after = [], []
+    for values, label, item in samples:
+        probability = fit.predict(*values)
+        before.append((sigmoid(values[0]) - label) ** 2)
+        after.append((probability - label) ** 2)
+        if key == "R":
+            item.R = probability
+        else:
+            item.E = 0.0 if item.answerability_reason else probability
+            probability = item.E
+        (pos if label else neg).append(probability)
+    t, accuracy = optimal(pos, neg)
+    setting = "TAU_REL" if key == "R" else "TAU_ANS"
+    lines.append(
+        f"| {setting} | {t:.10g} | {accuracy:.6f} | {mean(before):.7f} | {mean(after):.7f} | {len(pos)} / {len(neg)} |"
+    )
+    return fit, t
+
+
+def collect() -> tuple[list[Sample], list[Sample], dict[str, list[Candidate]]]:
     retriever = get_retriever()
     if not retriever.settings.RERANKER_ENABLED:
-        raise ValueError("Calibration requires the reranker")
+        raise ValueError("Calibration requires a reranker")
     qa = get_qa()
     weights = load_weights()
-    positive_r, negative_r, positive_e, negative_e = [], [], [], []
-    extracted: dict[Pair, set[Pair]] = {}
-    path = ROOT / "data/eval/retrieval_val.jsonl"
-    for line in path.read_text().splitlines():
+    relevance, answerability = [], []
+    queries = {}
+    directory = ROOT / "data/eval"
+    for line in (directory / "retrieval_val.jsonl").read_text().splitlines():
         row = json.loads(line)
         q = row["question"]
         scope = parse_scope(q, date.fromisoformat(row["as_of"]))
         items = retriever.retrieve(q, scope)
         features(content_query(q, scope), items, weights, qa)
-        for a, b in eligible_pairs(items):
-            key = tuple(sorted((a.document.doc_id, b.document.doc_id)))
-            extracted.setdefault(key, set()).add((a.answer_sentence, b.answer_sentence))
-        if row.get("unsupported"):
-            negative_r.append(max(i.R for i in items))
-            continue
-        gold = [i for i in items if i.document.doc_id in row["gold_doc_ids"]]
-        if {i.document.doc_id for i in gold} != set(row["gold_doc_ids"]):
-            raise ValueError(f"Missing calibration gold for {row['id']}")
-        if row.get("insufficient"):
-            negative_e.extend(i.E for i in gold)
-        else:
-            positive_r.append(max(i.R for i in gold))
-            positive_e.extend(i.E for i in gold)
-    lines = [
-        "# M3 validation calibration",
-        "",
-        "Only retrieval_val.jsonl was used. Relevance uses one maximum per query including set-aside candidates. Answerability uses one observation per gold chunk. Thresholds maximize balanced accuracy at score midpoints, taking the lowest tied cutoff.",
-        "",
-        "| Setting | Threshold | True positives | True negatives | Balanced accuracy |",
-        "|---|---:|---:|---:|---:|",
-    ]
-    for name, pos, neg in [
-        ("TAU_REL", positive_r, negative_r),
-        ("TAU_ANS", positive_e, negative_e),
-    ]:
-        t, acc, tp, tn = optimal(pos, neg)
-        lines.append(
-            f"| {name} | {t:.10g} | {tp}/{len(pos)} | {tn}/{len(neg)} | {acc:.4f} |"
-        )
-    day = date(2026, 12, 15)
+        queries[row["id"]] = items
+        answerable = not (row.get("unsupported") or row.get("insufficient"))
+        for item in items:
+            gold = item.document.doc_id in row["gold_doc_ids"]
+            relevance.append(
+                (
+                    [item.reranker_logit, item.dense_cosine],
+                    bool(answerable and gold),
+                    item,
+                )
+            )
+            if answerable or (gold and row.get("insufficient")):
+                if item.qa_margin is None:
+                    raise ValueError(
+                        f"Missing QA margin for {row['id']} {item.chunk.chunk_id}"
+                    )
+                answerability.append(
+                    ([item.qa_margin], bool(answerable and gold), item)
+                )
+    # Dual-topic controls exercise similarity only. They never enter either fit.
+    for line in (directory / "similarity_val.jsonl").read_text().splitlines():
+        row = json.loads(line)
+        q = row["question"]
+        scope = parse_scope(q, date.fromisoformat(row["as_of"]))
+        items = retriever.retrieve(q, scope)
+        features(content_query(q, scope), items, weights, qa)
+        queries[row["id"]] = items
+    return relevance, answerability, queries
+
+
+def similarity(
+    queries: dict[str, list[Candidate]],
+    r: float,
+    e: float,
+    rfit: Fit,
+    fit: Fit,
+    lines: list[str],
+) -> float:
+    """§8.5. Place the guard between designed claims and eligible validation negatives."""
+    weights = load_weights()
     claims = {
-        d.doc_id: split_sentences(d.content.split("## 1.", 1)[1].split("\n\n", 1)[1])[0]
-        for _, d in retriever.records.values()
-        if (d.valid_from or date.min) <= day <= (d.valid_to or date.max)
+        doc.doc_id: split_sentences(model_text(chunk, body_only=True))[0]
+        for chunk, doc in get_retriever().records.values()
     }
-    lines += ["", *check_pairs(claims, extracted)]
+    pairs = [(claims[a], claims[b]) for a, b in DESIGNED]
+    labels = [f"Designed | {a} / {b}" for a, b in DESIGNED]
+    for key, items in queries.items():
+        for item in items:
+            item.R = rfit.predict(item.reranker_logit, item.dense_cosine)
+            if item.qa_margin is not None and not item.answerability_reason:
+                item.E = fit.predict(item.qa_margin)
+            item.preliminary = preliminary(item, weights)
+        for a, b in eligible_pairs(items, r, e):
+            ids = tuple(sorted((a.document.doc_id, b.document.doc_id)))
+            if ids not in DESIGNED:
+                labels.append(f"{key} | {' / '.join(ids)}")
+                pairs.append((a.answer_sentence, b.answer_sentence))
+    scores = sentence_cosines(pairs, get_embedder())
+    pos, neg = scores[: len(DESIGNED)], scores[len(DESIGNED) :]
+    if not neg:
+        threshold = min(pos) / 2
+        accuracy = "N/A"
+        explanation = "No non-designed validation pair cleared the other guards. The midpoint between zero cosine and the weakest designed pair is provisional. Balanced accuracy needs negatives."
+    elif min(pos) > max(neg):
+        threshold = (min(pos) + max(neg)) / 2
+        accuracy = "1.000000"
+        explanation = "The cutoff bisects the gap between the strongest negative and the weakest designed pair."
+    else:
+        threshold, acc = optimal(pos, neg)
+        accuracy = f"{acc:.6f}"
+        explanation = "The groups overlap. The cutoff maximizes balanced accuracy over observed score splits."
+    lines.extend(
+        [
+            f"| SIM_MIN | {threshold:.10g} | {accuracy} | — | — | {len(pos)} / {len(neg)} |",
+            "",
+            "## Conflict guard",
+            "",
+            explanation,
+            "",
+            "Designed pairs use their first body claims. Other rows are all non-designed pairs passing the top-ten, R, E, distinct-document, span and interval filters before the cosine test. THETA_CONTRA stays at 0.70.",
+            "",
+            "| Source | Documents | BGE cosine |",
+            "|---|---|---:|",
+        ]
+    )
+    lines.extend(
+        f"| {label} | {value:.7f} |"
+        for label, value in zip(labels, scores, strict=True)
+    )
+    # Include verifier memory in the full model comparison.
+    get_nli().predict(pairs[: len(DESIGNED)])
+    return threshold
+
+
+def main() -> None:
+    settings = get_settings()
+    lines = [
+        "# M3.1 validation calibration",
+        "",
+        f"Reranker `{settings.RERANKER_MODEL}`. Both logistic fits use only retrieval_val.jsonl. Similarity also uses the separate two-topic validation controls in similarity_val.jsonl (s01–s08). These are in-sample metrics. Both fits use balanced class weights. Brier is mean squared probability error before and after the logistic fit, before type rejection. Thresholds maximize balanced accuracy on the labeled candidates after type rejection for E.",
+        "",
+        "| Setting | Threshold | Balanced accuracy | Brier before | Brier after | Positive / negative |",
+        "|---|---:|---:|---:|---:|---:|",
+    ]
+    rel, ans, queries = collect()
+    rfit, r = fit_scores("R", ["reranker_logit", "dense_cosine"], rel, lines)
+    efit, e = fit_scores("E", ["qa_margin"], ans, lines)
+    sim = similarity(queries, r, e, rfit, efit, lines)
+    data = {
+        "fit_date": date.today().isoformat(),
+        "R": {"model": settings.RERANKER_MODEL, "fit": asdict(rfit)},
+        "E": {"model": settings.QA_MODEL, "fit": asdict(efit)},
+        "thresholds": {"TAU_REL": r, "TAU_ANS": e, "SIM_MIN": sim},
+    }
+    PATH.write_text(json.dumps(data, indent=2) + "\n")
     report = "\n".join(lines) + "\n"
     (ROOT / "results/calibration.md").write_text(report)
     logging.getLogger(__name__).info("\n%s", report)
@@ -144,4 +214,5 @@ def main() -> None:
 
 if __name__ == "__main__":
     logging.basicConfig(level=logging.INFO)
-    main()
+    with measure_mps():
+        main()

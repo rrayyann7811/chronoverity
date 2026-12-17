@@ -73,9 +73,11 @@ def test_filter() -> None:
     assert eligible_pairs([a, b]) == [(a, b)]
     for other in [item("a", "750"), item("c", "Rs. 500")]:
         assert not eligible_pairs([a, other])
-    b.E = 0.299
+    from app.config import get_settings
+
+    b.E = get_settings().TAU_ANS / 2
     assert not eligible_pairs([a, b])
-    b.E = 0.3
+    b.E = get_settings().TAU_ANS
     assert eligible_pairs([a, b])
     b.set_aside_reason = "expired"
     assert not eligible_pairs([a, b])
@@ -95,6 +97,7 @@ def test_filter() -> None:
         (None, None),
     ],
 )
+@pytest.mark.usefixtures("similar_sentences")
 def test_resolution(rule: str | None, reason: str | None) -> None:
     a, b = item("a"), item("b", "750")
     b.document.published_date = date(2025, 1, 5)
@@ -114,6 +117,7 @@ def test_resolution(rule: str | None, reason: str | None) -> None:
     assert a.C == b.C == (0 if rule else 0.8)
 
 
+@pytest.mark.usefixtures("similar_sentences")
 def test_max_penalty() -> None:
     items = [item("a"), item("b", "750"), item("c", "800")]
     assert len(detect(items, 0.7, 0.2, FakeNLI())) == 3
@@ -131,6 +135,7 @@ def test_weights(tmp_path: Path) -> None:
     assert breakdown(a, DEFAULTS).S == pytest.approx(0.6325)
 
 
+@pytest.mark.usefixtures("similar_sentences")
 def test_score() -> None:
     a, b, c = item("a"), item("b", "750"), item("c", "100")
     c.set_aside_reason = "expired"
@@ -147,3 +152,33 @@ def test_score() -> None:
     assert aside[0].id == 0 and aside[0].scores.E == 0.9
     assert evidence[0].scores.C == 0.8
     assert not conflicts[0].resolved and times["scoring"] >= 0
+
+
+def test_interval_and_relevance_guards() -> None:
+    a, b = item("v1", "75%"), item("v2", "80%")
+    a.document.valid_from = date(2019, 7, 1)
+    a.document.valid_to = date(2023, 6, 30)
+    b.document.valid_from = date(2023, 7, 1)
+    b.document.supersedes = "v1"
+    from app.temporal.validity import partition
+
+    kept, aside = partition([a, b], parse_scope("attendance in 2023"))
+    assert kept == [a, b] and not aside
+    assert detect(kept, 0.7, 0.2, FakeNLI()) == []
+    assert not any(i.set_aside_reason for i in kept)
+    a.document.valid_to = b.document.valid_from
+    assert eligible_pairs(kept, 0.8, 0.9)
+    assert not eligible_pairs(kept, 0.81, 0.9)
+
+
+def test_cosine_guard(monkeypatch: pytest.MonkeyPatch) -> None:
+    import numpy as np
+
+    from app.conflict import detector
+
+    class Different:
+        def encode(self, texts: list[str]) -> np.ndarray:
+            return np.eye(len(texts))
+
+    monkeypatch.setattr(detector, "get_embedder", Different)
+    assert not detect([item("a"), item("b", "750")], 0.7, 0.2, FakeNLI())

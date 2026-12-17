@@ -40,14 +40,18 @@ Enum name in code: `AnswerStatus`. String values exactly as in the first column.
 1. **Temporal scope parsing** — detect explicit dates/years/ranges in the question (`dateparser` + regex for
    years, academic years like `2023-24`, "as of", "in", "before", "after"). An explicit date in the question
    overrides the `as_of` request field; `as_of` overrides today. Output: `TemporalScope`. Remove its matched text and dangling temporal prepositions to form `content_query` for BM25, dense retrieval, reranking and extractive QA. Temporal logic uses the original scope.
+   Preserve line breaks in chunks and UI snippets. The reranker and QA use `model_text(chunk)`,
+   keeping headings on separate lines and excluding Markdown markers, list numbering and notice headers, dates, references and signatures.
+   NLI uses the answer sentences extracted from that same clean text.
 2. **First-stage retrieval** — BM25 top `TOP_K_FIRST_STAGE` + dense (Chroma) top `TOP_K_FIRST_STAGE`,
    fused with Reciprocal Rank Fusion (k = 60).
-3. **Re-ranking** — cross-encoder on the top `TOP_K_RERANK` fused candidates. `R = sigmoid(logit)`.
+3. **Re-ranking** — cross-encoder on the top `TOP_K_RERANK` fused candidates. Fit R with balanced logistic
+   regression on the reranker logit and dense query–chunk cosine (§8.1).
    If `RERANKER_ENABLED=false`, `R` = min-max-normalised RRF score.
 4. **Temporal partition** — each candidate gets `validity_state` ∈ {`valid`, `expired`, `future`, `unknown`}
    relative to the scope (§8.2). `expired` and `future` candidates go to the `set_aside` list with that reason.
-   If a valid document `supersedes` another, the superseded one is set aside with reason `superseded`.
-5. **Feature computation** for remaining candidates: `T`, `A`, `E`, then conflict detection → `C` (§8).
+   A valid successor sets its predecessor aside as `superseded` only if it covers the entire scope (§8.2).
+5. **Feature computation** — compute T, A and E for every candidate, including expired evidence. Only kept candidates participate in conflict detection (§8).
    Resolved-conflict losers are set aside with reason `overridden_by_authority` or `overridden_by_recency`.
 6. **Final scoring** — `S = α·R + β·T + γ·A + δ·E − λ·C`; keep top `top_k` as `evidence` (1-based citation ids).
 7. **Status decision** — rules, classifier or hybrid (§8.6, §10).
@@ -307,7 +311,7 @@ Endpoints (prefix `/api`):
 |---|---|---|
 | GET | `/health` | `{status, version, llm_provider, status_mode, index_ready: bool, api_key_configured: bool}` |
 | POST | `/debug/retrieve` | Debug only. Accepts `{question, as_of?}` and returns `{scope, content_query, kept, set_aside}` with ranks, RRF, R, validity, reason and T. |
-| POST | `/debug/score` | Debug only. Accepts `{question, as_of?, top_k?}` and returns `{scope, content_query, evidence, set_aside, conflicts, timings_ms}`. |
+| POST | `/debug/score` | Debug only. Accepts `{question, as_of?, top_k?}` and returns `{scope, content_query, evidence, set_aside, conflicts, answerability_reasons, timings_ms}`. |
 | POST | `/ask` | `AskResponse` |
 | GET | `/documents` | `list[DocumentSummary]` (filter `?topic=`) |
 | GET | `/documents/{doc_id}` | `DocumentDetail` |
@@ -330,6 +334,17 @@ S(q, d) = α·R + β·T + γ·A + δ·E − λ·C
 
 Weights live in `backend/app/scoring/weights.json` (`alpha, beta, gamma, delta, lambda`).
 Defaults before fitting: `0.40, 0.20, 0.15, 0.25, 0.30`.
+
+`make calibrate` fits two logistic regressions with balanced class weights on the top reranked
+candidates in `retrieval_val.jsonl` only. Never fit on handwritten questions. For R, positive
+pairs are answerable queries paired with gold documents. All remaining pairs are negative.
+R is the fitted probability using the raw reranker logit and cosine of the normalized prefixed
+query and stored chunk vectors. Store both fits in `backend/app/scoring/calibration.json`
+with model IDs, feature order, coefficients, intercepts, fit date and sample counts. Missing
+or mismatched fits log a warning and fall back to sigmoid of the raw logit or QA margin.
+Choose TAU_REL and TAU_ANS at score splits maximizing candidate-level balanced accuracy
+using the fit labels and applying the answer-type guard for E. Report in-sample unweighted
+Brier loss before and after fitting, before the type guard.
 
 ### 8.2 Temporal validity and T
 
@@ -361,15 +376,29 @@ A front-matter `authority` value overrides the table.
 
 ### 8.4 Evidence/answerability E (per chunk)
 
-Run the SQuAD2 QA model on (question, chunk). Using start/end logits:
-`E = sigmoid(best_span_score − null_score)` where `null_score = start_logit[CLS] + end_logit[CLS]`.
-Also store `answer_span` and the **answer sentence** (the sentence containing the span).
+Run SQuAD2 QA on the content query and cleaned chunk. The margin is the best span score
+minus the sum of the CLS start and end logits. E is the fitted probability from that margin.
+Fit positives are gold chunks for answerable queries. Negatives are their non-gold chunks
+and gold chunks for insufficient queries. Retain the best span and its containing sentence.
+QA spans cannot cross line breaks. Newlines separate headings and list items from subsequent sentences.
+
+Classify the question as DATE (when, till when, which date/year), NUMERIC (how much/many,
+what fee, percentage, CGPA, cut-off, amount or cost, minimum or maximum), or ANY. DATE
+requires a date or year and NUMERIC requires a digit. Otherwise set E to zero and record
+`answer type mismatch` for that chunk in the debug response. ANY has no span-type constraint.
 Note: set-level sufficiency is decided in §8.6, not here.
 
 ### 8.5 Conflict detection, resolution and C
 
 Among the top `M = 10` non-set-aside candidates by preliminary score `αR + βT + γA + δE`:
-1. Consider pairs where both have `E ≥ 0.3` and their normalised answer spans differ.
+1. Require different documents, different normalized answer spans, and both `R ≥ TAU_REL`
+   and `E ≥ TAU_ANS` for each candidate. Their inclusive validity intervals must overlap
+   (missing bounds are open). Consecutive attendance versions in 2023 are a succession
+   and cannot override one another. Require BGE answer-sentence cosine ≥ SIM_MIN.
+   Calibrate SIM_MIN at the midpoint between the weakest designed pair and the strongest
+   non-designed pair passing all other guards. Use the retrieval validation queries plus
+   the two-topic controls in `similarity_val.jsonl` for this check only. If the groups overlap,
+   maximize balanced accuracy instead. Keep THETA_CONTRA at 0.70.
 2. `p = max(NLI(sent_i → sent_j).contradiction, NLI(sent_j → sent_i).contradiction)` on the answer sentences.
 3. If `p ≥ THETA_CONTRA` → conflict. Resolve in this order:
    1. one `supersedes` the other → newer wins (`supersedes`)
@@ -433,8 +462,9 @@ WEIGHTS_PATH=./backend/app/scoring/weights.json
 TOP_K_FIRST_STAGE=50
 TOP_K_RERANK=20
 TAU_DAYS=365
-TAU_REL=0.0007822239173
-TAU_ANS=2.939060637e-06
+TAU_REL=0.09373204188
+TAU_ANS=0.5618616732
+SIM_MIN=0.7425095737
 THETA_CONTRA=0.70
 AUTHORITY_MARGIN=0.20
 DEVICE=auto

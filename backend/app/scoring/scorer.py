@@ -6,12 +6,15 @@ from pathlib import Path
 from app.config import ROOT, get_settings
 from app.conflict.detector import detect
 from app.conflict.nli import NLI
+from app.features.answer_type import expected_type, matches
 from app.features.answerability import QA, get_qa
 from app.features.authority import authority
 from app.retrieval.candidate import Candidate
 from app.retrieval.retriever import timed
 from app.schemas import Conflict, Evidence, ScoreBreakdown, TemporalScope
+from app.scoring.calibration import load_fit
 from app.temporal.scope import content_query
+from app.text import model_text
 
 DEFAULTS = {"alpha": 0.4, "beta": 0.2, "gamma": 0.15, "delta": 0.25, "lambda": 0.3}
 
@@ -50,10 +53,21 @@ def features(
     query: str, items: list[Candidate], weights: dict[str, float], qa: QA
 ) -> None:
     """§§8.3–8.5. Include expired evidence for later OUTDATED decisions."""
-    answers = qa.answer(query, [i.chunk.text for i in items])
+    answers = qa.answer(query, [model_text(i.chunk) for i in items])
+    fit = load_fit("E", get_settings().QA_MODEL)
+    kind = expected_type(query)
     for item, answer in zip(items, answers, strict=True):
         item.A = authority(item.document.source_type, item.document.authority)
-        item.E = answer.E
+        item.qa_margin = answer.margin
+        item.E = (
+            fit.predict(answer.margin)
+            if fit and answer.margin is not None
+            else answer.E
+        )
+        item.answerability_reason = None
+        if not matches(kind, answer.answer_span):
+            item.E = 0
+            item.answerability_reason = "answer type mismatch"
         item.answer_span = answer.answer_span
         item.answer_sentence = answer.answer_sentence
         item.preliminary = preliminary(item, weights)

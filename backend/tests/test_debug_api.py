@@ -34,12 +34,20 @@ def test_debug(monkeypatch: pytest.MonkeyPatch) -> None:
     assert client.post("/api/debug/retrieve", json={"question": ""}).status_code == 422
 
 
+@pytest.mark.usefixtures("similar_sentences")
 def test_debug_score(monkeypatch: pytest.MonkeyPatch) -> None:
     from app.conflict.nli import get_nli
     from app.features.answerability import get_qa
     from tests.test_scoring import FakeNLI, FakeQA
 
+    class NumericReranker:
+        def logits(self, pairs: list[tuple[str, str]]) -> list[float]:
+            return [2.0] * len(pairs)
+
     retriever = tiny()
+    for index, (chunk, doc) in enumerate(retriever.records.values()):
+        chunk.text = str(index + 1)
+    retriever.reranker = NumericReranker()
     for _, doc in retriever.records.values():
         doc.issuer = doc.doc_id
         doc.published_date = doc.valid_from

@@ -73,3 +73,15 @@ def test_eval_files() -> None:
                 <= query.as_of
                 <= (meta.valid_to or date.max)
             )
+
+
+def test_similarity_controls() -> None:
+    class Probe(Question):
+        id: str
+
+    rows = [
+        Probe.model_validate_json(line)
+        for line in (DATA / "eval/similarity_val.jsonl").read_text().splitlines()
+    ]
+    assert len({row.id for row in rows}) == len(rows) == 8
+    assert len({row.question for row in rows}) == len(rows)

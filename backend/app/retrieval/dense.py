@@ -1,4 +1,4 @@
-"""Dense first-stage retrieval using the normalized M1 collection."""
+"""Dense first-stage retrieval using normalized M1 vectors."""
 
 from pathlib import Path
 
@@ -16,12 +16,22 @@ class Dense:
         self.embedder = embedder
         self.prefix = prefix
 
-    def search(self, question: str, k: int) -> list[str]:
-        """§3 step 2. Normalize the prefixed query to match the unit document vectors."""
+    def search_with_cosines(
+        self, question: str, k: int, lexical: list[str]
+    ) -> tuple[list[str], dict[str, float]]:
+        """§3. Compute query cosine for the union, including BM25-only hits."""
         vector = self.embedder.encode([self.prefix + question])[0]
-        result = self.collection.query(
-            query_embeddings=[(vector / np.linalg.norm(vector)).tolist()],
+        vector = vector / np.linalg.norm(vector)
+        ids = self.collection.query(
+            query_embeddings=[vector.tolist()],
             n_results=min(k, self.collection.count()),
             include=[],
+        )["ids"][0]
+        rows = self.collection.get(
+            ids=sorted(set(ids).union(lexical)), include=["embeddings"]
         )
-        return result["ids"][0]
+        cosines = rows["embeddings"] @ vector
+        return ids, dict(zip(rows["ids"], cosines.tolist(), strict=True))
+
+    def search(self, question: str, k: int) -> list[str]:
+        return self.search_with_cosines(question, k, [])[0]

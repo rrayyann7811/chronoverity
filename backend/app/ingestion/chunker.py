@@ -8,23 +8,23 @@ from app.text import split_sentences
 
 
 def chunk_document(meta: DocumentMeta, content: str) -> list[Chunk]:
-    paragraphs = re.split(r"\n\s*\n|\n(?=#)", content.strip())
-    units = []
+    # Slice the source by offsets instead of reconstructing Markdown from words.
+    units: list[tuple[int, int]] = []
     breaks = set()
-    for paragraph in paragraphs:
-        for sentence in split_sentences(paragraph):
-            words = sentence.split()
-            # Bound even unpunctuated passages, leaving room for overlap.
-            if len(words) > 100:
-                units.extend(
-                    " ".join(words[i : i + 70]) for i in range(0, len(words), 70)
-                )
-            else:
-                units.append(sentence)
-        breaks.add(len(units))
+    cursor = 0
+    for sentence in split_sentences(content):
+        left = content.index(sentence, cursor)
+        if "\n" in content[cursor:left]:
+            breaks.add(len(units))
+        cursor = left + len(sentence)
+        words = list(re.finditer(r"\S+", sentence))
+        width = 70 if len(words) > 100 else len(words)
+        for i in range(0, len(words), width):
+            part = words[i : i + width]
+            units.append((left + part[0].start(), left + part[-1].end()))
     chunks = []
     start = 0
-    sizes = [len(unit.split()) for unit in units]
+    sizes = [len(content[a:b].split()) for a, b in units]
     while start < len(units):
         end = start
         count = 0
@@ -46,7 +46,7 @@ def chunk_document(meta: DocumentMeta, content: str) -> list[Chunk]:
                 ),
             )
         n = len(chunks) + 1
-        text = " ".join(units[start:end])
+        text = content[units[start][0] : units[end - 1][1]]
         chunks.append(
             Chunk(
                 chunk_id=f"{meta.doc_id}#{n}",

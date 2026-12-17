@@ -1,11 +1,16 @@
 """Filter and compare extracted claims (§8.5)."""
 
 import re
+from datetime import date
 from decimal import Decimal
 from itertools import combinations
 
+import numpy as np
+
+from app.config import get_settings
 from app.conflict.nli import NLI, get_nli
 from app.conflict.resolver import resolve
+from app.ingestion.indexer import Embedder, get_embedder
 from app.retrieval.candidate import Candidate
 from app.schemas import Conflict
 
@@ -21,16 +26,45 @@ def normalize_span(span: str) -> str:
     return " ".join(re.findall(r"[^\W_]+", text))
 
 
-def eligible_pairs(items: list[Candidate]) -> list[tuple[Candidate, Candidate]]:
+def overlaps(a: Candidate, b: Candidate) -> bool:
+    """§8.5. Require a nonempty intersection of the two inclusive validity intervals."""
+    x, y = a.document, b.document
+    return max(x.valid_from or date.min, y.valid_from or date.min) <= min(
+        x.valid_to or date.max, y.valid_to or date.max
+    )
+
+
+def sentence_cosines(pairs: list[tuple[str, str]], embedder: Embedder) -> list[float]:
+    """§8.5. Cosine is the dot product of unit BGE sentence vectors."""
+    if not pairs:
+        return []
+    texts = list(dict.fromkeys(s for pair in pairs for s in pair))
+    vectors = np.asarray(embedder.encode(texts))
+    norms = np.linalg.norm(vectors, axis=1, keepdims=True)
+    unit = dict(zip(texts, vectors / np.maximum(norms, 1e-12), strict=True))
+    return [float(np.clip(unit[a] @ unit[b], -1, 1)) for a, b in pairs]
+
+
+def eligible_pairs(
+    items: list[Candidate], tau_rel: float | None = None, tau_ans: float | None = None
+) -> list[tuple[Candidate, Candidate]]:
     """§8.5. Apply the ten-candidate cap before filtering on E and answer spans."""
+    settings = get_settings()
+    rel = settings.TAU_REL if tau_rel is None else tau_rel
+    ans = settings.TAU_ANS if tau_ans is None else tau_ans
     top = sorted(
         (i for i in items if not i.set_aside_reason), key=lambda i: -i.preliminary
     )[:10]
-    eligible = [i for i in top if i.E >= 0.3 and i.answer_span and i.answer_sentence]
+    eligible = [
+        i
+        for i in top
+        if i.E >= ans and i.R >= rel and i.answer_span and i.answer_sentence
+    ]
     return [
         (a, b)
         for a, b in combinations(eligible, 2)
         if a.document.doc_id != b.document.doc_id
+        and overlaps(a, b)
         and normalize_span(a.answer_span) != normalize_span(b.answer_span)
     ]
 
@@ -54,9 +88,17 @@ def detect(
     if not pairs:
         return []
     sentences = [(a.answer_sentence or "", b.answer_sentence or "") for a, b in pairs]
-    scores = contradictions(sentences, nli or get_nli())
+    sims = sentence_cosines(sentences, get_embedder())
+    selected = [
+        (pair, sent)
+        for pair, sent, sim in zip(pairs, sentences, sims, strict=True)
+        if sim >= get_settings().SIM_MIN
+    ]
+    if not selected:
+        return []
+    scores = contradictions([sent for _, sent in selected], nli or get_nli())
     conflicts = []
-    for (a, b), (x, y), p in zip(pairs, sentences, scores, strict=True):
+    for ((a, b), (x, y)), p in zip(selected, scores, strict=True):
         if p < threshold:
             continue
         rule, winner = resolve(a, b, margin)

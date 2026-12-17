@@ -12,8 +12,10 @@ from app.temporal.scope import parse_scope
 
 
 class FakeDense:
-    def search(self, question: str, k: int) -> list[str]:
-        return ["b", "a", "c"][:k]
+    def search_with_cosines(
+        self, question: str, k: int, lexical: list[str]
+    ) -> tuple[list[str], dict[str, float]]:
+        return ["b", "a", "c"][:k], dict.fromkeys("abc", 0.5)
 
 
 class FakeReranker:
@@ -39,7 +41,12 @@ def tiny(enabled: bool = True) -> Retriever:
         for key, text in corpus.items()
     }
     return Retriever(
-        Settings(RERANKER_ENABLED=enabled, TOP_K_RERANK=3, TOP_K_FIRST_STAGE=3),
+        Settings(
+            RERANKER_MODEL="fake",
+            RERANKER_ENABLED=enabled,
+            TOP_K_RERANK=3,
+            TOP_K_FIRST_STAGE=3,
+        ),
         BM25(list(corpus), [tokenize(text) for text in corpus.values()]),
         FakeDense(),
         records,

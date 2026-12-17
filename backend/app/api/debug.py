@@ -84,5 +84,10 @@ def debug_score(
         "evidence": evidence,
         "set_aside": aside,
         "conflicts": conflicts,
+        "answerability_reasons": {
+            i.chunk.chunk_id: i.answerability_reason
+            for i in items
+            if i.answerability_reason
+        },
         "timings_ms": timings | stages,
     }

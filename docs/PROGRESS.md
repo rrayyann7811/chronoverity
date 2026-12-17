@@ -55,3 +55,19 @@ selected and 38 set-aside items. The handbook and official dress notice won
 by authority. The two fee circulars remained unresolved. The 2021 query
 selected the 75% rule. The scholarship span “cut-off” exceeded TAU_ANS
 without specifying a CGPA, a limitation for future sufficiency checks.
+
+## 2026-12-17 — M3.1 scoring fixes
+
+Rebuilt 26 documents and 26 chunks with preserved line breaks. Cleaned model
+inputs separately from snippets, fitted balanced relevance and QA regressions
+on validation data, and guarded conflicts by answer type, score, interval
+overlap and sentence similarity. Added eight mixed-topic validation controls.
+The [calibration report](../results/calibration.md) records balanced accuracies
+of 0.9722 for relevance and 0.8344 for answerability. Both unweighted Brier
+scores increased. SIM_MIN separates three designed pairs from five controls.
+
+Kept MiniLM after the [MPS comparison](../results/reranker_comparison.md).
+BGE improved MRR but reached 2.388 GB with all four models. The
+[six debug requests](../results/scoring_debug.md) reproduce the two authority
+decisions, unresolved fees, scholarship rejection and both attendance windows.
+The 2023 query retains both versions without a conflict. /api/ask remains a mock.

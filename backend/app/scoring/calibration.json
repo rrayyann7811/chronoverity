@@ -1,0 +1,38 @@
+{
+  "fit_date": "2026-12-17",
+  "R": {
+    "model": "cross-encoder/ms-marco-MiniLM-L-6-v2",
+    "fit": {
+      "features": [
+        "reranker_logit",
+        "dense_cosine"
+      ],
+      "coefficients": [
+        0.6199124128014513,
+        1.906623468702776
+      ],
+      "intercept": 2.667480936033405,
+      "positive": 34,
+      "negative": 1006
+    }
+  },
+  "E": {
+    "model": "deepset/tinyroberta-squad2",
+    "fit": {
+      "features": [
+        "qa_margin"
+      ],
+      "coefficients": [
+        0.20794569672754884
+      ],
+      "intercept": 2.0388140767922445,
+      "positive": 34,
+      "negative": 614
+    }
+  },
+  "thresholds": {
+    "TAU_REL": 0.0937320418788078,
+    "TAU_ANS": 0.5618616732126755,
+    "SIM_MIN": 0.7425095736980438
+  }
+}

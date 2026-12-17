@@ -2,11 +2,11 @@
 
 from dataclasses import dataclass
 from functools import lru_cache
-from math import exp
 from typing import Protocol
 
 from app.config import get_settings
 from app.device import resolve_device
+from app.scoring.calibration import sigmoid
 from app.text import split_sentences
 
 
@@ -15,6 +15,7 @@ class Answer:
     E: float
     answer_span: str | None = None
     answer_sentence: str | None = None
+    margin: float | None = None
 
 
 class QA(Protocol):
@@ -23,10 +24,7 @@ class QA(Protocol):
 
 def containing_sentence(text: str, start: int, end: int) -> str:
     """Locate by offsets, including repeated spans and spans crossing a boundary."""
-    # M1 chunks flatten paragraph breaks. A numbered Markdown section must
-    # not inherit the preceding title and publication metadata.
-    marker = text.rfind("## ", 0, start)
-    cursor = marker + 3 if marker >= 0 else 0
+    cursor = 0
     first = None
     for sentence in split_sentences(text[cursor:]):
         left = text.index(sentence, cursor)
@@ -46,25 +44,33 @@ def decode_window(
     cls: int,
 ) -> Answer:
     """§8.4. E = sigmoid(best context start + end − CLS start − CLS end)."""
-    context = [i for i, pair in enumerate(offsets) if pair and pair[1] > pair[0]]
+    context = [
+        i for i, pair in enumerate(offsets) if pair and text[pair[0] : pair[1]].strip()
+    ]
     first = sorted(context, key=starts.__getitem__, reverse=True)[:20]
     last = sorted(context, key=ends.__getitem__, reverse=True)[:20]
     best = max(
-        ((starts[i] + ends[j], i, j) for i in first for j in last if i <= j < i + 30),
+        (
+            (starts[i] + ends[j], i, j)
+            for i in first
+            for j in last
+            if i <= j < i + 30 and "\n" not in text[offsets[i][0] : offsets[j][1]]
+        ),
         default=None,
     )
     if best is None:
         return Answer(0)
     score, i, j = best
     margin = score - starts[cls] - ends[cls]
-    probability = (
-        1 / (1 + exp(-margin)) if margin >= 0 else exp(margin) / (1 + exp(margin))
-    )
+    probability = sigmoid(margin)
     a, b = offsets[i], offsets[j]
     assert a and b
     start, end = a[0], b[1]
     return Answer(
-        probability, text[start:end].strip(), containing_sentence(text, start, end)
+        probability,
+        text[start:end].strip(),
+        containing_sentence(text, start, end),
+        margin,
     )
 
 

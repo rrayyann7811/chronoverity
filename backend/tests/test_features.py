@@ -68,9 +68,9 @@ def test_shuffled_nli() -> None:
 def test_section_sentence() -> None:
     from app.features.answerability import containing_sentence
 
-    text = "# Title. Issued yesterday ## 1. Hours Doors open at noon. Next."
-    result = containing_sentence(text, text.index("1."), text.index("noon") + 4)
-    assert result == "1. Hours Doors open at noon."
+    text = "# Title. Issued yesterday\n## 1. Hours\nDoors open at noon. Next."
+    result = containing_sentence(text, text.index("Doors"), text.index("noon") + 4)
+    assert result == "Doors open at noon."
 
 
 def test_window_selection() -> None:

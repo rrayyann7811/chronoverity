@@ -35,8 +35,9 @@ class Settings(BaseSettings):
     TOP_K_FIRST_STAGE: int = 50
     TOP_K_RERANK: int = 20
     TAU_DAYS: int = 365
-    TAU_REL: float = 0.0007822239173
-    TAU_ANS: float = 2.939060637e-06
+    TAU_REL: float = 0.09373204188
+    TAU_ANS: float = 0.5618616732
+    SIM_MIN: float = 0.7425095737
     THETA_CONTRA: float = 0.70
     AUTHORITY_MARGIN: float = 0.20
     DEVICE: str = "auto"
