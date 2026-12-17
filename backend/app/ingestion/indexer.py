@@ -14,6 +14,7 @@ from sqlmodel import Session, SQLModel, delete
 from app.config import Settings, get_settings
 from app.db.models import Chunk, Document
 from app.db.session import engine_for
+from app.device import resolve_device
 from app.ingestion.chunker import chunk_document
 from app.ingestion.loader import AUTHORITY, load_corpus
 
@@ -26,12 +27,9 @@ class Embedder(Protocol):
 
 class BgeEmbedder:
     def __init__(self, model: str, device: str) -> None:
-        import torch
         from sentence_transformers import SentenceTransformer
 
-        if device == "auto":
-            device = "cuda" if torch.cuda.is_available() else "cpu"
-        self.model = SentenceTransformer(model, device=device)
+        self.model = SentenceTransformer(model, device=resolve_device(device))
 
     def encode(self, texts: list[str]) -> np.ndarray:
         return self.model.encode(texts, convert_to_numpy=True, show_progress_bar=False)

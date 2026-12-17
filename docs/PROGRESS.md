@@ -20,3 +20,19 @@ Repeated real BGE ingestion produced 26 chunks of 166–192 words. SQLite, BM25
 and Chroma IDs matched, and all 384-dimensional vectors had unit norm. Ruff,
 ESLint, Compose configuration validation and all 35 tests passed. Tests use a
 deterministic embedder and temporary indexes. Rebuild locally with `make ingest`.
+
+## 2026-12-17 — M2 retrieval and temporal validity
+
+Added regex-first date parsing, range-aware supersession, temporal decay,
+BM25 and BGE retrieval, RRF, MiniLM reranking, timings and the debug route.
+Ask remains mocked. Updated the Groq endpoint, small model defaults, OpenAI
+SDK, health flag, device selection and warmup. The supplied repository lacked
+§§5.1–5.2, so §5 and §9 now record the selected models. The Linux-only CPU
+index, database ignore pattern and pytest loop setting were already in place.
+
+Torch reported `2.15.0 True` for version and MPS availability. Warmup, lint,
+97 tests and the [32-query real validation run](../results/retrieval_check.md)
+passed. Reranked recall at five was 1.0000 with zero gold documents set aside.
+See [all three debug responses](../results/retrieval_debug.md). The historical
+attendance match scored below TAU_REL despite ranking first among kept items.
+Threshold tuning and status decisions remain outside M2.

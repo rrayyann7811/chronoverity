@@ -17,14 +17,17 @@ class Settings(BaseSettings):
     LLM_PROVIDER: Literal["ollama", "openai_compatible", "mock"] = "ollama"
     OLLAMA_BASE_URL: str = "http://localhost:11434"
     OLLAMA_MODEL: str = "qwen2.5:7b-instruct"
-    OPENAI_COMPAT_BASE_URL: str = ""
+    OPENAI_COMPAT_BASE_URL: str = "https://api.groq.com/openai/v1"
     OPENAI_COMPAT_API_KEY: str = ""
     OPENAI_COMPAT_MODEL: str = ""
     EMBEDDING_MODEL: str = "BAAI/bge-small-en-v1.5"
-    RERANKER_MODEL: str = "BAAI/bge-reranker-base"
+    EMBEDDING_QUERY_PREFIX: str = (
+        "Represent this sentence for searching relevant passages: "
+    )
+    RERANKER_MODEL: str = "cross-encoder/ms-marco-MiniLM-L-6-v2"
     RERANKER_ENABLED: bool = True
-    NLI_MODEL: str = "cross-encoder/nli-deberta-v3-base"
-    QA_MODEL: str = "deepset/roberta-base-squad2"
+    NLI_MODEL: str = "cross-encoder/nli-MiniLM2-L6-H768"
+    QA_MODEL: str = "deepset/minilm-uncased-squad2"
     STATUS_MODE: Literal["rules", "classifier", "hybrid"] = "rules"
     STATUS_CLASSIFIER_PATH: str = "./models/status-classifier"
     CLASSIFIER_MIN_CONFIDENCE: float = 0.60

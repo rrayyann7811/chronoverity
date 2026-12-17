@@ -125,9 +125,9 @@ chronoverity/
 | Backend | Python 3.11, FastAPI, Pydantic v2, pydantic-settings, SQLModel (SQLite), uv, ruff, pytest |
 | Keyword retrieval | `rank-bm25` |
 | Dense retrieval | `sentence-transformers` with `BAAI/bge-small-en-v1.5`, stored in Chroma (persistent, local) |
-| Re-ranker | `BAAI/bge-reranker-base` (cross-encoder) |
-| NLI (conflicts + verification) | `cross-encoder/nli-deberta-v3-base` — **read label order from `model.config.id2label`, never hard-code** |
-| Answerability (E) | `deepset/roberta-base-squad2` |
+| Re-ranker | `cross-encoder/ms-marco-MiniLM-L-6-v2` (cross-encoder) |
+| NLI (conflicts + verification) | `cross-encoder/nli-MiniLM2-L6-H768` — **read label order from `model.config.id2label`, never hard-code** |
+| Answerability (E) | `deepset/minilm-uncased-squad2` |
 | Status classifier | fine-tuned `microsoft/deberta-v3-small` (6 classes) |
 | LLM | provider abstraction: `ollama` (default), `openai_compatible` (Groq / OpenRouter / LM Studio / etc.), `mock` (tests) |
 | Dates | `dateparser`, `python-dateutil` |
@@ -135,7 +135,7 @@ chronoverity/
 | Packaging | Docker Compose (backend, frontend, optional `ollama` service under a compose profile) |
 | CI | GitHub Actions: ruff + pytest (backend, slow tests excluded), lint + build (frontend) |
 
-All models load lazily, once (cached), on `DEVICE=auto` (CUDA if available, else CPU).
+All models load lazily, once (cached), on `DEVICE=auto` (CUDA, then Apple MPS, then CPU).
 Every model wrapper implements a small `Protocol` so tests can inject fakes.
 
 ---
@@ -293,7 +293,8 @@ Endpoints (prefix `/api`):
 
 | Method | Path | Returns |
 |---|---|---|
-| GET | `/health` | `{status, version, llm_provider, status_mode, index_ready: bool}` |
+| GET | `/health` | `{status, version, llm_provider, status_mode, index_ready: bool, api_key_configured: bool}` |
+| POST | `/debug/retrieve` | Debug only. Accepts `{question, as_of?}` and returns `{scope, kept, set_aside}` with ranks, RRF, R, validity, reason and T. |
 | POST | `/ask` | `AskResponse` |
 | GET | `/documents` | `list[DocumentSummary]` (filter `?topic=`) |
 | GET | `/documents/{doc_id}` | `DocumentDetail` |
@@ -322,6 +323,7 @@ Defaults before fitting: `0.40, 0.20, 0.15, 0.25, 0.30`.
 Validity interval `[valid_from, valid_to]` (open ends allowed).
 - `implicit_now` / `explicit_point`: valid if the interval contains `reference_date`.
 - `explicit_range`: valid if the interval **overlaps** `[start, end]`.
+- For a range, set aside an overlapping predecessor as `superseded` only if the successor covers the **whole range**. A 2023 attendance query keeps both policies.
 - `valid_from` null → `unknown`.
 - Ended before the scope → `expired`; starts after the scope → `future`.
 
@@ -402,14 +404,15 @@ SQLITE_PATH=./data/chronoverity.db
 LLM_PROVIDER=ollama                  # ollama | openai_compatible | mock
 OLLAMA_BASE_URL=http://localhost:11434
 OLLAMA_MODEL=qwen2.5:7b-instruct
-OPENAI_COMPAT_BASE_URL=
+OPENAI_COMPAT_BASE_URL=https://api.groq.com/openai/v1
 OPENAI_COMPAT_API_KEY=
 OPENAI_COMPAT_MODEL=
 EMBEDDING_MODEL=BAAI/bge-small-en-v1.5
-RERANKER_MODEL=BAAI/bge-reranker-base
+EMBEDDING_QUERY_PREFIX="Represent this sentence for searching relevant passages: "
+RERANKER_MODEL=cross-encoder/ms-marco-MiniLM-L-6-v2
 RERANKER_ENABLED=true
-NLI_MODEL=cross-encoder/nli-deberta-v3-base
-QA_MODEL=deepset/roberta-base-squad2
+NLI_MODEL=cross-encoder/nli-MiniLM2-L6-H768
+QA_MODEL=deepset/minilm-uncased-squad2
 STATUS_MODE=rules                    # rules | classifier | hybrid
 STATUS_CLASSIFIER_PATH=./models/status-classifier
 CLASSIFIER_MIN_CONFIDENCE=0.60

@@ -2,6 +2,7 @@ from datetime import date
 
 from fastapi import APIRouter, Request
 
+from app.api.debug import router as debug_router
 from app.api.documents import router as documents_router
 from app.config import get_settings
 from app.ingestion.indexer import index_ready
@@ -21,6 +22,7 @@ from app.schemas import (
 
 router = APIRouter()
 router.include_router(documents_router)
+router.include_router(debug_router)
 
 
 @router.get("/health")
@@ -31,6 +33,7 @@ def health(request: Request) -> dict[str, str | bool]:
         "version": request.app.version,
         "llm_provider": settings.LLM_PROVIDER,
         "status_mode": settings.STATUS_MODE,
+        "api_key_configured": bool(settings.OPENAI_COMPAT_API_KEY.strip()),
         "index_ready": index_ready(settings),
     }
 

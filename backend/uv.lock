@@ -267,6 +267,7 @@ dependencies = [
     { name = "fastapi" },
     { name = "httpx" },
     { name = "numpy" },
+    { name = "openai" },
     { name = "pydantic" },
     { name = "pydantic-settings" },
     { name = "python-dateutil" },
@@ -295,6 +296,7 @@ requires-dist = [
     { name = "fastapi" },
     { name = "httpx" },
     { name = "numpy" },
+    { name = "openai", specifier = ">=3.72.0" },
     { name = "pydantic", specifier = ">=2" },
     { name = "pydantic-settings" },
     { name = "python-dateutil" },
@@ -633,6 +635,28 @@ wheels = [
 ]
 
 [[package]]
+name = "jiter"
+version = "0.20.1"
+source = { registry = "https://pypi.org/simple" }
+sdist = { url = "https://files.pythonhosted.org/packages/14/74/186d547d973ce15dab68d6cc895ce581242ad398b1565db56e5d317d593f/jiter-0.20.1.tar.gz", hash = "sha256:948631fbd1bd964a076dc39d6356bc6effb2b274c9f8b9ea214bb9040d6d2513", size = 744599, upload-time = "2026-12-16T22:17:08.894Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/a3/62/8d5f818b48d21708c259af450eeff8a034a288f7ea6a9c9b466e19abc159/jiter-0.20.1-cp311-cp311-macosx_10_12_x86_64.whl", hash = "sha256:1cf35d6d3d3544d7d5d167d5ae05fe08eaa6d02ce5046c9969ca9e5146d930ca", size = 367468, upload-time = "2026-12-16T22:14:44.179Z" },
+    { url = "https://files.pythonhosted.org/packages/0c/26/902f88b66deaaa29db819f80e996aacac93579f4f4b052ac54996a65f801/jiter-0.20.1-cp311-cp311-macosx_11_0_arm64.whl", hash = "sha256:51899918c355b4abf80fb92eb131dc3d25baf0e5b653d5c967464d80faba2543", size = 402899, upload-time = "2026-12-16T22:14:45.706Z" },
+    { url = "https://files.pythonhosted.org/packages/4a/4a/47fc0a0fd9c08b7b55e51f58bd639aee445d0b9713ebd0f6c6e6f9ca4fc4/jiter-0.20.1-cp311-cp311-manylinux1_i686.manylinux_2_5_i686.whl", hash = "sha256:ab23dc6c0e6861282ba8ccb2419dea35c150fad8714f404bee82d1393451d295", size = 431415, upload-time = "2026-12-16T22:14:47.226Z" },
+    { url = "https://files.pythonhosted.org/packages/cb/86/b99ed3c4d7ac8b3df45e53b61bd48949f852dae26988cb91e2e06eb99a50/jiter-0.20.1-cp311-cp311-manylinux2014_aarch64.manylinux_2_17_aarch64.whl", hash = "sha256:f87c4687fb964a90f168e7fe538a7aed003014a2c422b988b0ba336e8444213b", size = 422461, upload-time = "2026-12-16T22:14:48.656Z" },
+    { url = "https://files.pythonhosted.org/packages/d8/9f/7531cb1bbe6d8d9a00e8eb014daa489b8f8284f137b752a70cf5a71c051e/jiter-0.20.1-cp311-cp311-manylinux2014_armv7l.manylinux_2_17_armv7l.whl", hash = "sha256:c47286ae290c1814176977f7c5b4796b6abfff3f1ebdc6ecb1b8392d628ce00c", size = 413773, upload-time = "2026-12-16T22:14:50.305Z" },
+    { url = "https://files.pythonhosted.org/packages/35/66/c6f56e999c14100a31a59ada2a952f220b410f4af5c9bf5c8c9a482bd88b/jiter-0.20.1-cp311-cp311-manylinux2014_ppc64le.manylinux_2_17_ppc64le.whl", hash = "sha256:1f4b0af20d41b936d22249aa942d9980c1735be079a1e7ff2daaaba792e029ea", size = 426380, upload-time = "2026-12-16T22:14:51.604Z" },
+    { url = "https://files.pythonhosted.org/packages/80/b3/44a8764275853775fe40ac79f17ee49ac200275a1ba29339a604de88a30c/jiter-0.20.1-cp311-cp311-manylinux2014_s390x.manylinux_2_17_s390x.whl", hash = "sha256:4967bec86dd601ad1aa307d2ec4ec3b997ecbdca42ccb255c09dfa86fb768990", size = 443484, upload-time = "2026-12-16T22:14:52.88Z" },
+    { url = "https://files.pythonhosted.org/packages/d1/bf/7ee656ee5b1b8de06b55fc965cb09ae1759cc76cdd67f2e90aaa15bb748f/jiter-0.20.1-cp311-cp311-manylinux2014_x86_64.manylinux_2_17_x86_64.whl", hash = "sha256:4f5a08fe89229dfe7ebacd565010c5dcd3e9342169e5d587f73458db415a53e9", size = 424535, upload-time = "2026-12-16T22:14:54.462Z" },
+    { url = "https://files.pythonhosted.org/packages/8a/ba/3fa839758639884e2dd615d1a6f8663c1458de0174d916d8669f8cc28cf6/jiter-0.20.1-cp311-cp311-manylinux_2_31_riscv64.whl", hash = "sha256:47fd0d1b7011437782c388adf6d8b1de004bb7bb896f5e67cc908cc523720c67", size = 394368, upload-time = "2026-12-16T22:14:55.648Z" },
+    { url = "https://files.pythonhosted.org/packages/b9/e5/0a03a058e58eda6222bdc41c79c4a2bd14da013b97b37f902e6717402ae0/jiter-0.20.1-cp311-cp311-musllinux_1_1_aarch64.whl", hash = "sha256:80daa45cd865d3fa5ab2abb9a933892785549339205409eccccc21262fe862d5", size = 555740, upload-time = "2026-12-16T22:14:57.249Z" },
+    { url = "https://files.pythonhosted.org/packages/d7/82/89a2fd58904e636f8011663dd7d281192e9a7b58164fe7512d44633a9bf7/jiter-0.20.1-cp311-cp311-musllinux_1_1_x86_64.whl", hash = "sha256:710d81d56fd6285b2c4a5f244e2e2c7fc1ee743d3174afc9fd3902fc4c27ac09", size = 593978, upload-time = "2026-12-16T22:14:58.529Z" },
+    { url = "https://files.pythonhosted.org/packages/57/4e/be66df01f9ab8f3cbb544faadc55595aded39ddc07a5f468b03bc29f9e19/jiter-0.20.1-cp311-cp311-win32.whl", hash = "sha256:52d6cbf70ea6d7175b77e747bbfb9023d0787bdd592b673c9e3e7484385ecb6f", size = 272901, upload-time = "2026-12-16T22:14:59.813Z" },
+    { url = "https://files.pythonhosted.org/packages/f4/c5/731cb210603bbff53f61cf7cbad762edb91e319e18d4c108924b3484f2fa/jiter-0.20.1-cp311-cp311-win_amd64.whl", hash = "sha256:d86b9760c850989f3d60decb9f2af84dd9960cd729146206b346a2dbc95629c2", size = 325252, upload-time = "2026-12-16T22:15:01.076Z" },
+    { url = "https://files.pythonhosted.org/packages/37/61/b4930a4776995f0a537b792ed6ba7f2991733298fbbd66728362ed0c65c2/jiter-0.20.1-cp311-cp311-win_arm64.whl", hash = "sha256:4bd0736df79fa42d834adf0087308da7b73a2744f02d45925006a7a7d4438e84", size = 260462, upload-time = "2026-12-16T22:15:02.33Z" },
+]
+
+[[package]]
 name = "joblib"
 version = "1.6.0"
 source = { registry = "https://pypi.org/simple" }
@@ -916,6 +940,23 @@ wheels = [
     { url = "https://files.pythonhosted.org/packages/1d/46/e6f356c9539d2eed44126de3421a81e217da2ad91b22dc11b379cb1e384f/onnxruntime-1.32.0-cp311-cp311-manylinux_2_28_x86_64.whl", hash = "sha256:5a34fc4dfeb5a7b4a74c95dcba1e773d722abda720b474edf1b0c419dc6d163d", size = 27773237, upload-time = "2026-11-13T11:06:03.754Z" },
     { url = "https://files.pythonhosted.org/packages/07/ff/c797464da311c580ec477077a5c65d7841599a46c35392b5978c0a5ae9a4/onnxruntime-1.32.0-cp311-cp311-win_amd64.whl", hash = "sha256:d7e0c45cc5f456ad7805e6dd256a7662736cda9c2fd17becae194eb3c2f6df72", size = 16695880, upload-time = "2026-11-13T11:06:06.877Z" },
     { url = "https://files.pythonhosted.org/packages/bd/ff/e14181a5315745007f06612d963c6f739b371452b089b5b8109c2379bd32/onnxruntime-1.32.0-cp311-cp311-win_arm64.whl", hash = "sha256:23361cdf98afac352d10aa7d9e0a10ceaeb02d38430fb693c6eff370196db62d", size = 16027290, upload-time = "2026-11-13T11:06:10.172Z" },
+]
+
+[[package]]
+name = "openai"
+version = "3.72.0"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "anyio" },
+    { name = "httpx2" },
+    { name = "jiter" },
+    { name = "pydantic" },
+    { name = "sniffio" },
+    { name = "typing-extensions" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/fc/8c/43aed2d4019381d47a60e2a1ffac93ba8874a7f4be55ea085e89cb48ff32/openai-3.72.0.tar.gz", hash = "sha256:f61827ddd51b8bbbe9f889633630f26a0faad93cd3e1aeac6db43578b53d68dd", size = 2586800, upload-time = "2026-12-16T22:30:39.968Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/86/08/fa9dfffadb0dcbf5441dccf48127976c0f683c77dd721fc25c1fefe4de25/openai-3.72.0-py3-none-any.whl", hash = "sha256:81a0b6989d73d526a3ea44db9cb2567655c84d137f94019e4eafdc2361790c1b", size = 2719760, upload-time = "2026-12-16T22:30:37.491Z" },
 ]
 
 [[package]]
@@ -1569,6 +1610,15 @@ source = { registry = "https://pypi.org/simple" }
 sdist = { url = "https://files.pythonhosted.org/packages/58/15/8b3609fd3830ef7b27b655beb4b4e9c62313a4e8da8c676e142cc210d58e/shellingham-1.5.4.tar.gz", hash = "sha256:8dbca0739d487e5bd35ab3ca4b36e11c4078f3a234bfce294b0a0291363404de", size = 10310, upload-time = "2023-10-24T04:13:40.426Z" }
 wheels = [
     { url = "https://files.pythonhosted.org/packages/e0/f9/0595336914c5619e5f28a1fb793285925a8cd4b432c9da0a987836c7f822/shellingham-1.5.4-py2.py3-none-any.whl", hash = "sha256:7ecfff8f2fd72616f7481040475a65b2bf8af90a56c89140852d1120324e8686", size = 9755, upload-time = "2023-10-24T04:13:38.866Z" },
+]
+
+[[package]]
+name = "sniffio"
+version = "1.3.1"
+source = { registry = "https://pypi.org/simple" }
+sdist = { url = "https://files.pythonhosted.org/packages/a2/87/a6771e1546d97e7e041b6ae58d80074f81b7d5121207425c964ddf5cfdbd/sniffio-1.3.1.tar.gz", hash = "sha256:f4324edc670a0f49750a81b895f35c3adb843cca46f0530f79fc1babb23789dc", size = 20372, upload-time = "2024-02-25T23:20:04.057Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/e9/44/75a9c9421471a6c4805dbf2356f7c181a29c1879239abab1ea2cc8f38b40/sniffio-1.3.1-py3-none-any.whl", hash = "sha256:2f6da418d1f1e0fddd844478f41680e794e6051915791a034ff65e5f100525a2", size = 10235, upload-time = "2024-02-25T23:20:01.196Z" },
 ]
 
 [[package]]

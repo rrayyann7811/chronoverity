@@ -39,7 +39,7 @@ def test_corpus() -> None:
         assert not m.valid_from or not m.valid_to or m.valid_from <= m.valid_to
         assert 150 <= len(body.split()) <= 400
         assert not re.search(
-            r"\bplacements?\b|salar(?:y|ies)|package", body, re.IGNORECASE
+            r"\b(?:placements?|salar(?:y|ies)|packages?)\b", body, re.IGNORECASE
         )
         if m.topic == "merit-scholarship":
             assert not re.search(

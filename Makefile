@@ -22,3 +22,10 @@ ingest:
 
 eval:
 	@echo "not implemented yet"
+
+.PHONY: warmup retrieval-check
+warmup:
+	PYTHONPATH=backend uv run --project backend python -m app.warmup
+
+retrieval-check:
+	PYTHONPATH=backend uv run --project backend python training/retrieval_check.py
