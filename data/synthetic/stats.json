@@ -1,0 +1,50 @@
+{
+  "classes": {
+    "CONTESTED": 1000,
+    "CURRENT": 1000,
+    "INSUFFICIENT": 1000,
+    "OUTDATED": 1000,
+    "PERIOD_SPECIFIC": 1000,
+    "UNSUPPORTED": 1000
+  },
+  "max_tokens": 288,
+  "seed": 42,
+  "splits": {
+    "test": {
+      "classes": {
+        "CONTESTED": 100,
+        "CURRENT": 100,
+        "INSUFFICIENT": 100,
+        "OUTDATED": 100,
+        "PERIOD_SPECIFIC": 100,
+        "UNSUPPORTED": 100
+      },
+      "groups": 100,
+      "rows": 600
+    },
+    "train": {
+      "classes": {
+        "CONTESTED": 800,
+        "CURRENT": 800,
+        "INSUFFICIENT": 800,
+        "OUTDATED": 800,
+        "PERIOD_SPECIFIC": 800,
+        "UNSUPPORTED": 800
+      },
+      "groups": 800,
+      "rows": 4800
+    },
+    "val": {
+      "classes": {
+        "CONTESTED": 100,
+        "CURRENT": 100,
+        "INSUFFICIENT": 100,
+        "OUTDATED": 100,
+        "PERIOD_SPECIFIC": 100,
+        "UNSUPPORTED": 100
+      },
+      "groups": 100,
+      "rows": 600
+    }
+  }
+}

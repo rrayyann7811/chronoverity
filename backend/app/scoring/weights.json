@@ -1,1 +1,7 @@
-{"alpha":0.40,"beta":0.20,"gamma":0.15,"delta":0.25,"lambda":0.30}
+{
+  "alpha": 0.3,
+  "beta": 0.1,
+  "gamma": 0.2,
+  "delta": 0.4,
+  "lambda": 0.3
+}

@@ -82,6 +82,7 @@ class Claim(BaseModel):
     supported: bool
     entailment: float
     evidence_id: int | None
+    citation_repaired: bool = False
 
 
 class Verification(BaseModel):

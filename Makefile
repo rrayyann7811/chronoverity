@@ -41,3 +41,14 @@ status-check:
 .PHONY: demo-check
 demo-check:
 	STATUS_MODE=rules PYTHONPATH=backend uv run --project backend python training/demo_check.py
+
+.PHONY: synthetic colab-bundle fit-weights
+synthetic:
+	PYTHONPATH=backend uv run --project backend python training/generate_synthetic.py
+
+colab-bundle: synthetic
+	mkdir -p dist
+	uv run --project backend python -m zipfile -c dist/colab_bundle.zip data/synthetic/train.jsonl data/synthetic/val.jsonl data/synthetic/test.jsonl training/train_status_classifier.py
+
+fit-weights:
+	PYTHONPATH=backend uv run --project backend python training/fit_weights.py

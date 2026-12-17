@@ -42,7 +42,7 @@
         "A": 0.85,
         "E": 0.14484428064239732,
         "C": 0.0,
-        "S": 0.5291876617257523
+        "S": 0.4904365230774102
       }
     },
     {
@@ -66,7 +66,7 @@
         "A": 0.85,
         "E": 0.3303052576764989,
         "C": 0.0,
-        "S": 0.536217028276603
+        "S": 0.5424570610968302
       }
     }
   ],
@@ -92,7 +92,7 @@
         "A": 0.85,
         "E": 0.14025075318583155,
         "C": 0.0,
-        "S": 0.4481053205184391
+        "S": 0.4386905162021752
       }
     },
     {
@@ -116,7 +116,7 @@
         "A": 0.9,
         "E": 0.0044097193890552805,
         "C": 0.0,
-        "S": 0.1433073742259652
+        "S": 0.18560083680100478
       }
     }
   ],
@@ -128,21 +128,24 @@
         "text": "The annual hostel fee for 2024-25 is ₹70,000.",
         "supported": true,
         "entailment": 0.9940535426139832,
-        "evidence_id": 1
+        "evidence_id": 1,
+        "citation_repaired": false
       },
       {
         "kind": "factual",
         "text": "This document is valid from 2024-07-01 to 2025-06-30.",
         "supported": true,
         "entailment": 0.992681086063385,
-        "evidence_id": 1
+        "evidence_id": 1,
+        "citation_repaired": false
       },
       {
         "kind": "meta",
         "text": "This may no longer apply.",
         "supported": false,
         "entailment": 0.0,
-        "evidence_id": null
+        "evidence_id": null,
+        "citation_repaired": false
       }
     ],
     "support_rate": 1.0,
@@ -151,15 +154,15 @@
   },
   "trace": {
     "timings_ms": {
-      "scope": 0.033499993151053786,
-      "retrieve": 9.331332985311747,
-      "rerank": 62.391042010858655,
-      "features": 208.0606249801349,
-      "conflicts": 0.016541016520932317,
-      "score": 0.16995801706798375,
-      "status": 0.12237500050105155,
-      "generate": 0.2742919896263629,
-      "verify": 448.9665419969242
+      "scope": 0.03233298775739968,
+      "retrieve": 8.714791008969769,
+      "rerank": 60.5234999966342,
+      "features": 196.46758399903774,
+      "conflicts": 0.006207992555573583,
+      "score": 0.07399998139590025,
+      "status": 0.031083007343113422,
+      "generate": 0.1341660099569708,
+      "verify": 434.4450409989804
     },
     "candidates_first_stage": 26,
     "set_aside_count": 2,

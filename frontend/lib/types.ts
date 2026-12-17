@@ -65,6 +65,7 @@ export interface Claim {
   supported: boolean;
   entailment: number;
   evidence_id: number | null;
+  citation_repaired: boolean;
 }
 
 export interface Verification {

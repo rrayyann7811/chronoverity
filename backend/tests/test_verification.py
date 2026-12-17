@@ -104,3 +104,24 @@ def test_low_confidence_context() -> None:
         Exact(),
     )
     assert "Payment is decided annually" in text and result and result.passed
+
+
+def test_repair_only_supported_uncited_facts() -> None:
+    model = Mock()
+    model.complete.return_value = (
+        "The fee is ₹200. Unknown fact. Apply early [1]. This may no longer apply."
+    )
+    text, result, _ = answer_verified(
+        "Fee?", NOW, AnswerStatus.CURRENT, [source(), source(2)], {}, model, Exact()
+    )
+    assert (
+        text
+        == "The fee is ₹200 [2]. Unknown fact. Apply early [1]. This may no longer apply."
+    )
+    assert result and [c.citation_repaired for c in result.claims] == [
+        True,
+        False,
+        False,
+        False,
+    ]
+    assert not result.claims[1].supported

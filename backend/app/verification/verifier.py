@@ -29,7 +29,8 @@ def verify(
     windows = {e.id: premises(e) for e in evidence}
     pairs = []
     owners = []
-    for sentence in split_claims(answer, len(evidence)):
+    sentences = split_claims(answer, len(evidence))
+    for sentence in sentences:
         claim = Claim(
             text=sentence.text,
             kind=sentence.kind,
@@ -51,8 +52,24 @@ def verify(
                 claim.entailment = row["entailment"]
                 claim.evidence_id = source
                 claim.supported = claim.entailment >= 0.5
+    for claim, sentence in zip(claims, sentences, strict=True):
+        claim.citation_repaired = claim.supported and not sentence.citations
     factual = [c for c in claims if c.kind == "factual"]
     rate = sum(c.supported for c in factual) / len(factual) if factual else 0.0
     return Verification(
         claims=claims, support_rate=rate, passed=rate >= 0.5, regenerated=False
     )
+
+
+def repair_citations(answer: str, result: Verification, count: int) -> str:
+    """§8.8. Cite only supported, previously uncited factual sentences."""
+    if not any(c.citation_repaired for c in result.claims):
+        return answer
+    parts = []
+    for sentence, claim in zip(split_claims(answer, count), result.claims, strict=True):
+        text = sentence.original
+        if claim.citation_repaired:
+            end = text[-1] if text.endswith((".", "!", "?")) else ""
+            text = f"{text.removesuffix(end)} [{claim.evidence_id}]{end}"
+        parts.append(text)
+    return " ".join(parts)

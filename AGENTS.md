@@ -132,7 +132,7 @@ chronoverity/
 | Re-ranker | `cross-encoder/ms-marco-MiniLM-L-6-v2` (cross-encoder) |
 | NLI (conflicts + verification) | `cross-encoder/nli-deberta-v3-xsmall` — **read label order from `model.config.id2label`, never hard-code** |
 | Answerability (E) | `deepset/tinyroberta-squad2` |
-| Status classifier | fine-tuned `microsoft/deberta-v3-small` (6 classes) |
+| Status classifier | fine-tuned `microsoft/deberta-v3-xsmall` (6 classes) |
 | LLM | provider abstraction: `ollama`, `openai_compatible` (default) (Groq / OpenRouter / LM Studio / etc.), `mock` (tests) |
 | Dates | `dateparser`, `python-dateutil` |
 | Frontend | Next.js (latest stable, App Router), TypeScript, Tailwind, shadcn/ui, lucide-react |
@@ -267,7 +267,7 @@ class Conflict(BaseModel):
 
 class Claim(BaseModel):
     kind: Literal["factual", "meta"]
-    text: str; supported: bool; entailment: float; evidence_id: int | None
+    text: str; supported: bool; entailment: float; evidence_id: int | None; citation_repaired: bool = False
 
 class Verification(BaseModel):
     claims: list[Claim]; support_rate: float; passed: bool; regenerated: bool
@@ -443,7 +443,7 @@ Split the answer with `app/text.py`, associate citations with each sentence and 
 List meta statements about the answer or knowledge base but exclude them from support calculations.
 For each factual claim, take maximum NLI entailment over every contiguous one-to-three-sentence
 window of each cited chunk's model_text and a sentence giving issuer, publication and validity dates.
-Use all evidence if uncited. Record the best evidence ID. A claim is supported at entailment ≥ 0.5.
+Use all evidence if uncited. Record the best evidence ID. Attach it to an uncited supported fact and set citation_repaired. A claim is supported at entailment ≥ 0.5.
 Support rate is the fraction of supported factual claims, zero when no factual claims exist.
 Below 0.5 retry once with stricter instructions. On another failure verify the extractive fallback
 for display but retain passed=false and regenerated=true. UNSUPPORTED skips both generation and verification.
@@ -503,13 +503,13 @@ CORS_ORIGINS=http://localhost:3000
   services, sports leagues, clubs), then assemble (question, scope, evidence set) examples whose status
   label follows §8.6 by construction. Vary templates and paraphrases. Optional LLM paraphrasing behind a flag.
 - ~6,000 examples, balanced across the 6 classes. Split train/val/test **by fact group** (no leakage).
-- Output JSONL in `data/synthetic/` plus a 50-row committed sample.
+- Output JSONL in `data/synthetic/` plus a 60-row committed sample.
 
 ### 10.2 Status classifier (`training/train_status_classifier.py`)
-- Base `microsoft/deberta-v3-small`, 6 labels, max length 512, 3 epochs, lr 3e-5, batch 16, fp16 if CUDA, seed 42.
+- Base `microsoft/deberta-v3-xsmall`, 6 labels, max length 512, up to 4 epochs with 10% warmup and early stopping on validation macro-F1, lr 3e-5, batch 16, fp16 if CUDA, seed 42.
 - Input text is built **only** by `backend/app/status/features.py::build_classifier_input()`
   (shared by training and inference — no train/serve skew). Format:
-  `question | as_of | scope_kind | [1] (valid_from→valid_to; source_type; A=..; state) text … [k] …`
+  Before status selection, include question, scope kind, range and reference date, then up to four kept and two temporal set-aside items with state, source, authority, validity dates and answer context. Omit learned scores and decisions.
 - Saves to `models/status-classifier/` with `label_map.json` and `metrics.json` (accuracy, macro-F1,
   per-class F1, confusion matrix). Optional `--push-to-hub <repo>`.
 - Must run unchanged on Google Colab (free T4).
@@ -522,7 +522,7 @@ CORS_ORIGINS=http://localhost:3000
 
 ### 10.4 Weight fitting (`training/fit_weights.py`)
 Grid search on `retrieval_val.jsonl`: α+β+γ+δ = 1 on a 0.1 grid, λ ∈ {0, 0.1, …, 0.5}.
-Objective: MRR of the first gold document among valid evidence. Write `weights.json` and a log of the top 10 settings.
+Objective: MRR of the first gold document among valid evidence. Within 0.005 of best answerable-query MRR, minimize L1 distance to defaults. Write `weights.json` and a log of the top 10 settings.
 
 ### 10.5 Evaluation (`training/evaluate.py`)
 Runs on `handwritten.jsonl` (test only). Configurations:

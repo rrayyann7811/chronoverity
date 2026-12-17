@@ -126,3 +126,33 @@ fallback and no 429s. Two unsupported questions skipped generation.
 Passing does not guarantee complete citation coverage. The attendance
 answer included uncited metadata and scored 0.75. The limiter waited
 44 seconds during the run. make lint and make test passed (245 tests).
+
+## 2026-12-17 — M5 citation repair, synthetic data and training kit
+
+Uncited factual claims now gain a citation to their strongest premise at
+entailment ≥ 0.5. The claim records citation_repaired. Unsupported claims
+stay uncited. The API and TypeScript claim definitions match.
+
+The shared pre-decision formatter uses four kept and two temporal sources,
+with no learned scores or decisions. The seeded generator produced 6,000
+examples across 1,000 fictional fact groups, with 1,000 examples per class.
+Train, validation and test contain 4,800/600/600 rows in 800/100/100 groups.
+Distractors stay within each split. The longest input measured 288 tokens
+using the cached xsmall SentencePiece vocabulary. Only stats and the 60-row
+sample are tracked. The Colab trainer checks the token budget again.
+
+make fit-weights searched 1,716 settings on 32 answerable validation queries
+with fixed post-conflict features. MRR improved from 0.984375 to 1.000000.
+The closest qualifying weights were 0.30/0.10/0.20/0.40/0.30 in α/β/γ/δ/λ
+order. See results/weights_fit.md. No handwritten questions were used.
+
+make lint, make test (249 passed), TypeScript, make synthetic, make
+colab-bundle and make fit-weights passed. LLM_PROVIDER=mock make demo-check
+matched 12/12 before and after fitting. No real LLM calls. The new mock
+report replaces the previous run summary, available in commit 8536f8c.
+
+Verified all four archive members in dist/colab_bundle.zip (419,008 bytes)
+and checked notebook Python syntax. Follow training/README.md to train
+microsoft/deberta-v3-xsmall on Colab and unpack the result under
+models/status-classifier/. GPU training and Hub publication were not run.
+Classifier inference remains M6 work.

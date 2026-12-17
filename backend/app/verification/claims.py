@@ -28,6 +28,7 @@ class Sentence:
     text: str
     kind: Literal["factual", "meta"]
     citations: list[int]
+    original: str
 
 
 def split_claims(answer: str, count: int) -> list[Sentence]:
@@ -40,6 +41,7 @@ def split_claims(answer: str, count: int) -> list[Sentence]:
                     text,
                     "meta" if _META.search(text) else "factual",
                     parse_citations(sentence, count),
+                    sentence,
                 )
             )
     return result

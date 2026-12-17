@@ -20,7 +20,7 @@ from app.schemas import (
 from app.scoring.scorer import score
 from app.status.decide import decide
 from app.temporal.scope import content_query, parse_scope
-from app.verification.verifier import verify
+from app.verification.verifier import repair_citations, verify
 
 
 class ProviderUnavailable(RuntimeError):
@@ -63,6 +63,7 @@ def answer_verified(
         times["generate"] += (perf_counter() - start) * 1000
         start = perf_counter()
         result = verify(text, evidence, nli)
+        text = repair_citations(text, result, len(evidence))
         times["verify"] += (perf_counter() - start) * 1000
         result.regenerated = attempt > 0
         if not fallback:
