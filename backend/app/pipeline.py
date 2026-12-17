@@ -4,6 +4,7 @@ from time import perf_counter
 
 from app.conflict.nli import NLI
 from app.features.answerability import QA
+from app.generation.diagnostics import record, response_info
 from app.generation.llm import LLM, MockLLM, get_llm
 from app.generation.prompts import UNSUPPORTED, generate_answer
 from app.retrieval.retriever import Retriever, get_retriever, timed
@@ -50,6 +51,7 @@ def answer_verified(
     )
     for attempt in range(3):
         fallback = attempt == 2
+        response_info.set({})
         text = generate_answer(
             question,
             scope,
@@ -63,6 +65,10 @@ def answer_verified(
         result = verify(text, evidence, nli)
         times["verify"] += (perf_counter() - start) * 1000
         result.regenerated = attempt > 0
+        if not fallback:
+            if not text or (response_info.get() or {}).get("finish_reason") == "length":
+                result.passed = False
+            record(question, attempt, result)
         if fallback:
             result.passed = False
         if result.passed or fallback:

@@ -1,0 +1,406 @@
+{
+  "question": "How much does re-evaluation cost for one paper?",
+  "answer": "This document was issued by Examination Cell [1]. The re-evaluation fee is ₹500 per paper [1].\n\nThis document was issued by Finance Office [2]. The re-evaluation fee is ₹750 per paper [2].\n\nThe Examination Cell circular was published on 2025-01-10 [1]. This document is valid from 2025-01-10 to further notice [1].\n\nThe Finance Office circular was published on 2025-01-12 [2]. This document is valid from 2025-01-12 to further notice [2].",
+  "status": "CONTESTED",
+  "status_decision": {
+    "status": "CONTESTED",
+    "confidence": 1.0,
+    "source": "rules",
+    "rule_status": "CONTESTED",
+    "classifier_status": null,
+    "classifier_probs": null,
+    "reasons": [
+      "Selected sources disagree and no resolution rule applies."
+    ]
+  },
+  "temporal_scope": {
+    "kind": "implicit_now",
+    "reference_date": "2026-12-15",
+    "start": null,
+    "end": null,
+    "matched_text": null
+  },
+  "evidence": [
+    {
+      "id": 1,
+      "doc_id": "reevaluation-exam",
+      "chunk_id": "reevaluation-exam#1",
+      "title": "Re-evaluation of Answer Scripts — Examination Cell",
+      "issuer": "Examination Cell",
+      "source_type": "official_circular",
+      "authority": 0.85,
+      "published_date": "2025-01-10",
+      "valid_from": "2025-01-10",
+      "valid_to": null,
+      "validity_state": "valid",
+      "set_aside_reason": null,
+      "snippet": "# Re-evaluation of Answer Scripts — Examination Cell\n\nKestrelwood Institute of Technology\nIssued by Examination Cell\nDate of publication 2025-01-10\n\n## 1. Reevaluation fee\n\nThe re-evaluation fee is ₹500 per paper. This charge applies to every paper listed on a request for fresh assessment. Students may seek a review of individual papers without reopening the rest of the semester result.\n\n## 2. Guidance for students\n\nList each subject code on a separate line of the review form. Sign the declaration below the list and attach the receipt. The dealing assistant will issue a dated acknowledgement after checking the codes against the published result. Retain the original mark sheet for your records. A photocopy bearing the department seal is sufficient for the review file.\n\n## 3. Correspondence\n\nKeep a copy of the acknowledgement until the entry appears in your student ledger. If a debit appears twice, attach both transaction references to a single request. The accounts assistant will reconcile the entries with the bank statement before issuing a written reply.\n\nReference KIT/2025/REEVALUATION-EXAM\nExamination Cell, Kestrelwood Institute of Technology",
+      "answer_span": "₹500 per paper",
+      "scores": {
+        "R": 0.9335832110120125,
+        "T": 1.0,
+        "A": 0.85,
+        "E": 0.7937671646247703,
+        "C": 0.9964726567268372,
+        "S": 0.6004332785429465
+      }
+    },
+    {
+      "id": 2,
+      "doc_id": "reevaluation-finance",
+      "chunk_id": "reevaluation-finance#1",
+      "title": "Re-evaluation of Answer Scripts — Finance Office",
+      "issuer": "Finance Office",
+      "source_type": "official_circular",
+      "authority": 0.85,
+      "published_date": "2025-01-12",
+      "valid_from": "2025-01-12",
+      "valid_to": null,
+      "validity_state": "valid",
+      "set_aside_reason": null,
+      "snippet": "# Re-evaluation of Answer Scripts — Finance Office\n\nKestrelwood Institute of Technology\nIssued by Finance Office\nDate of publication 2025-01-12\n\n## 1. Reevaluation fee\n\nThe re-evaluation fee is ₹750 per paper. This charge applies to every paper listed on a request for fresh assessment. Students may seek a review of individual papers without reopening the rest of the semester result.\n\n## 2. Guidance for students\n\nChoose the re-evaluation head in the student payment menu. Enter the roll number exactly as it appears on the grade sheet. Check the number of papers on the payment summary and retain the bank reference for the department. If the receipt shows an incorrect paper count, contact the cashier before forwarding the application to the academic section.\n\n## 3. Correspondence\n\nKeep a copy of the acknowledgement until the entry appears in your student ledger. If a debit appears twice, attach both transaction references to a single request. The accounts assistant will reconcile the entries with the bank statement before issuing a written reply.\n\nReference KIT/2025/REEVALUATION-FINANCE\nFinance Office, Kestrelwood Institute of Technology",
+      "answer_span": "₹750 per paper",
+      "scores": {
+        "R": 0.9504748149309161,
+        "T": 1.0,
+        "A": 0.85,
+        "E": 0.7660376954466649,
+        "C": 0.9964726567268372,
+        "S": 0.6002575528159815
+      }
+    },
+    {
+      "id": 3,
+      "doc_id": "attendance-policy-v2",
+      "chunk_id": "attendance-policy-v2#1",
+      "title": "Minimum Attendance Policy (Revised)",
+      "issuer": "Academic Council",
+      "source_type": "official_policy",
+      "authority": 0.9,
+      "published_date": "2023-06-15",
+      "valid_from": "2023-07-01",
+      "valid_to": null,
+      "validity_state": "valid",
+      "set_aside_reason": null,
+      "snippet": "# Minimum Attendance Policy (Revised)\n\nKestrelwood Institute of Technology\nIssued by Academic Council\nDate of publication 2023-06-15\n\n## 1. Attendance\n\nThe minimum attendance requirement is 80% in each course. This revision replaces the earlier attendance order. Each instructor must use the number of classes actually held as the denominator. A high percentage in one course cannot offset a shortage in another.\n\n## 2. Guidance for students\n\nReview the course dashboard at the close of each fortnight. If a session is missing, send its date and timetable slot to the instructor. Students who changed sections should obtain a signed extract from the previous instructor for the weeks concerned. Where two instructors share a course, the course coordinator will merge their rolls before releasing the consolidated attendance statement.\n\n## 3. Correspondence\n\nDepartment heads shall circulate this notice to all batches and file a copy with the programme office. Students seeking clarification may write through their class adviser, quoting the relevant clause. The office will record the reply against the original request for future reference.\n\nReference KIT/2023/ATTENDANCE-POLICY-V2\nAcademic Council, Kestrelwood Institute of Technology",
+      "answer_span": "80%",
+      "scores": {
+        "R": 0.002298376943524044,
+        "T": 1.0,
+        "A": 0.9,
+        "E": 0.005749925960885798,
+        "C": 0.0,
+        "S": 0.3373568322676311
+      }
+    },
+    {
+      "id": 4,
+      "doc_id": "merit-scholarship",
+      "chunk_id": "merit-scholarship#1",
+      "title": "Institute Merit Scholarship",
+      "issuer": "Student Welfare Board",
+      "source_type": "official_policy",
+      "authority": 0.9,
+      "published_date": "2024-05-12",
+      "valid_from": "2024-07-01",
+      "valid_to": null,
+      "validity_state": "valid",
+      "set_aside_reason": null,
+      "snippet": "# Institute Merit Scholarship\n\nKestrelwood Institute of Technology\nIssued by Student Welfare Board\nDate of publication 2024-05-12\n\n## 1. Merit scholarship\n\nThe institute offers a merit scholarship to continuing students. The CGPA cut-off is notified annually by the Scholarship Committee. The committee issues a separate eligibility announcement for each application cycle. An award in a previous cycle does not assure renewal.\n\n## 2. Guidance for students\n\nObtain the application form from the welfare office and attach a certified transcript. Hand the completed form to the departmental coordinator in a sealed envelope. Retain the signed acknowledgement until the provisional list of recipients is displayed on the board. The coordinator will send a list of incomplete applications to the class advisers before forwarding the remaining files to the committee.\n\n## 3. Correspondence\n\nDepartment heads shall circulate this notice to all batches and file a copy with the programme office. Students seeking clarification may write through their class adviser, quoting the relevant clause. The office will record the reply against the original request for future reference.\n\nReference KIT/2024/MERIT-SCHOLARSHIP\nStudent Welfare Board, Kestrelwood Institute of Technology",
+      "answer_span": "An award in a previous cycle does not assure renewal",
+      "scores": {
+        "R": 0.0022260461830238675,
+        "T": 1.0,
+        "A": 0.9,
+        "E": 0.0,
+        "C": 0.0,
+        "S": 0.33589041847320955
+      }
+    },
+    {
+      "id": 5,
+      "doc_id": "grading-v2",
+      "chunk_id": "grading-v2#1",
+      "title": "Revised Course Grading Scheme",
+      "issuer": "Academic Council",
+      "source_type": "official_policy",
+      "authority": 0.9,
+      "published_date": "2024-06-12",
+      "valid_from": "2024-07-01",
+      "valid_to": null,
+      "validity_state": "valid",
+      "set_aside_reason": null,
+      "snippet": "# Revised Course Grading Scheme\n\nKestrelwood Institute of Technology\nIssued by Academic Council\nDate of publication 2024-06-12\n\n## 1. Grading\n\nThe institute follows absolute grading. Each letter grade corresponds to a fixed band of marks published in the course outline. The performance of classmates does not change the boundaries. This order replaces the earlier moderation scheme.\n\n## 2. Guidance for students\n\nCollect the course outline at the introductory lecture and retain it until the transcript is issued. To check a grade, add the weighted components shown on your mark sheet and compare the total with the published band for that course. Instructors must retain the original band table with the course file so that students can check their transcripts against it.\n\n## 3. Correspondence\n\nDepartment heads shall circulate this notice to all batches and file a copy with the programme office. Students seeking clarification may write through their class adviser, quoting the relevant clause. The office will record the reply against the original request for future reference.\n\nReference KIT/2024/GRADING-V2\nAcademic Council, Kestrelwood Institute of Technology",
+      "answer_span": "Each letter grade corresponds to a fixed band of marks published in the course outline",
+      "scores": {
+        "R": 0.002185749831791882,
+        "T": 1.0,
+        "A": 0.9,
+        "E": 0.0,
+        "C": 0.0,
+        "S": 0.3358742999327168
+      }
+    },
+    {
+      "id": 6,
+      "doc_id": "dress-notice",
+      "chunk_id": "dress-notice#1",
+      "title": "Campus Attire and Laboratory Safety",
+      "issuer": "Registrar",
+      "source_type": "official_policy",
+      "authority": 0.9,
+      "published_date": "2023-01-01",
+      "valid_from": "2023-01-01",
+      "valid_to": null,
+      "validity_state": "valid",
+      "set_aside_reason": null,
+      "snippet": "# Campus Attire and Laboratory Safety\n\nKestrelwood Institute of Technology\nIssued by Registrar\nDate of publication 2023-01-01\n\n## 1. Dress code\n\nJeans are permitted on campus. There is no formal dress code except in laboratories. The laboratory supervisor will specify protective clothing, closed footwear and any other precautions appropriate to the apparatus used during a practical session.\n\n## 2. Guidance for students\n\nRead the safety card beside the laboratory entrance before collecting equipment. Tie back long hair and secure loose fabric near rotating machinery. Ask the technician for a spare protective coat if the one issued to you is damaged or does not fit. The workshop technician will demonstrate how to fasten a coat and adjust eye protection before students approach the machines.\n\n## 3. Correspondence\n\nDepartment heads shall circulate this notice to all batches and file a copy with the programme office. Students seeking clarification may write through their class adviser, quoting the relevant clause. The office will record the reply against the original request for future reference.\n\nReference KIT/2023/DRESS-NOTICE\nRegistrar, Kestrelwood Institute of Technology",
+      "answer_span": "The office will record the reply against the original request for future reference",
+      "scores": {
+        "R": 0.002164766047341111,
+        "T": 1.0,
+        "A": 0.9,
+        "E": 0.0,
+        "C": 0.0,
+        "S": 0.33586590641893643
+      }
+    }
+  ],
+  "set_aside": [
+    {
+      "id": 0,
+      "doc_id": "hostel-fee-2024-25",
+      "chunk_id": "hostel-fee-2024-25#1",
+      "title": "Hostel Room Charges 2024-25",
+      "issuer": "Office of the Chief Warden",
+      "source_type": "official_circular",
+      "authority": 0.85,
+      "published_date": "2024-06-10",
+      "valid_from": "2024-07-01",
+      "valid_to": "2025-06-30",
+      "validity_state": "expired",
+      "set_aside_reason": "expired",
+      "snippet": "# Hostel Room Charges 2024-25\n\nKestrelwood Institute of Technology\nIssued by Office of the Chief Warden\nDate of publication 2024-06-10\n\n## 1. Hostel fee\n\nThe annual hostel fee for 2024-25 is ₹70,000. This notice covers room occupancy from 1 July 2024 to 30 June 2025 only. Mess purchases are accounted for separately by the residents’ cooperative. The amount applies to all residential blocks.\n\n## 2. Guidance for students\n\nUse the payment link printed on your allotment advice. Check the academic year before authorising the transfer. Residents changing blocks must take their original receipt to the new warden for endorsement instead of initiating a second transaction. For transfers initiated by a parent, the remarks field must show the resident’s roll number rather than the account holder’s name.\n\n## 3. Correspondence\n\nKeep a copy of the acknowledgement until the entry appears in your student ledger. If a debit appears twice, attach both transaction references to a single request. The accounts assistant will reconcile the entries with the bank statement before issuing a written reply.\n\nReference KIT/2024/HOSTEL-FEE-2024-25\nOffice of the Chief Warden, Kestrelwood Institute of Technology",
+      "answer_span": "₹70,000",
+      "scores": {
+        "R": 0.004812869482738723,
+        "T": 0.2321726570682666,
+        "A": 0.85,
+        "E": 0.006855718325172036,
+        "C": 0.0,
+        "S": 0.17757360878804182
+      }
+    },
+    {
+      "id": 0,
+      "doc_id": "grading-v1",
+      "chunk_id": "grading-v1#1",
+      "title": "Course Grade Moderation",
+      "issuer": "Academic Council",
+      "source_type": "official_policy",
+      "authority": 0.9,
+      "published_date": "2018-06-12",
+      "valid_from": "2018-07-01",
+      "valid_to": "2024-06-30",
+      "validity_state": "expired",
+      "set_aside_reason": "expired",
+      "snippet": "# Course Grade Moderation\n\nKestrelwood Institute of Technology\nIssued by Academic Council\nDate of publication 2018-06-12\n\n## 1. Grading\n\nThe institute follows relative grading. The board considers the distribution of marks across the entire registered cohort before assigning letter grades. Parallel sections following the same syllabus form one cohort for this purpose.\n\n## 2. Guidance for students\n\nThe course coordinator will display the consolidated mark sheet against roll numbers. Check that each component has been carried forward. Submit any discrepancy on the correction slip supplied by the department before the moderation meeting takes place. The board must record its reasons for treating a small elective group separately from the larger compulsory courses.\n\n## 3. Correspondence\n\nDepartment heads shall circulate this notice to all batches and file a copy with the programme office. Students seeking clarification may write through their class adviser, quoting the relevant clause. The office will record the reply against the original request for future reference.\n\nReference KIT/2018/GRADING-V1\nAcademic Council, Kestrelwood Institute of Technology",
+      "answer_span": "The office will record the reply against the original request for future reference",
+      "scores": {
+        "R": 0.002202684458271372,
+        "T": 0.08541154733756284,
+        "A": 0.9,
+        "E": 0.0,
+        "C": 0.0,
+        "S": 0.15296338325082112
+      }
+    },
+    {
+      "id": 0,
+      "doc_id": "hostel-fee-2023-24",
+      "chunk_id": "hostel-fee-2023-24#1",
+      "title": "Hostel Room Charges 2023-24",
+      "issuer": "Office of the Chief Warden",
+      "source_type": "official_circular",
+      "authority": 0.85,
+      "published_date": "2023-06-10",
+      "valid_from": "2023-07-01",
+      "valid_to": "2024-06-30",
+      "validity_state": "expired",
+      "set_aside_reason": "expired",
+      "snippet": "# Hostel Room Charges 2023-24\n\nKestrelwood Institute of Technology\nIssued by Office of the Chief Warden\nDate of publication 2023-06-10\n\n## 1. Hostel fee\n\nThe annual hostel fee for 2023-24 is ₹65,000. This notice covers room occupancy from 1 July 2023 to 30 June 2024 only. Mess purchases are accounted for separately by the residents’ cooperative. The amount applies to all residential blocks.\n\n## 2. Guidance for students\n\nDownload the demand slip from the residence portal after confirming your allotment. Select the hostel account on the payment screen. Give the receipt number to the block clerk so that your name can be entered in the residents’ register. A resident returning to the same room must also complete the renewal entry in the register maintained at the lodge.\n\n## 3. Correspondence\n\nKeep a copy of the acknowledgement until the entry appears in your student ledger. If a debit appears twice, attach both transaction references to a single request. The accounts assistant will reconcile the entries with the bank statement before issuing a written reply.\n\nReference KIT/2023/HOSTEL-FEE-2023-24\nOffice of the Chief Warden, Kestrelwood Institute of Technology",
+      "answer_span": "65,000",
+      "scores": {
+        "R": 0.005014309043577852,
+        "T": 0.08541154733756284,
+        "A": 0.85,
+        "E": 0.007528017355897005,
+        "C": 0.0,
+        "S": 0.14847003742391798
+      }
+    },
+    {
+      "id": 0,
+      "doc_id": "attendance-policy-v1",
+      "chunk_id": "attendance-policy-v1#1",
+      "title": "Minimum Attendance Policy",
+      "issuer": "Academic Council",
+      "source_type": "official_policy",
+      "authority": 0.9,
+      "published_date": "2019-06-15",
+      "valid_from": "2019-07-01",
+      "valid_to": "2023-06-30",
+      "validity_state": "expired",
+      "set_aside_reason": "expired",
+      "snippet": "# Minimum Attendance Policy\n\nKestrelwood Institute of Technology\nIssued by Academic Council\nDate of publication 2019-06-15\n\n## 1. Attendance\n\nThe minimum attendance requirement is 75% in each course. The class teacher shall count sessions actually conducted, including make-up classes entered in the timetable. A cancelled lecture must be struck off the register before the percentage is calculated.\n\n## 2. Guidance for students\n\nCheck the monthly register displayed outside the department office. Report an omitted entry to the class teacher with the date, subject code and period. The teacher will compare the signed roll with the departmental copy before endorsing a correction. For a student admitted after the first teaching day, the register begins on the date recorded in the admission order.\n\n## 3. Correspondence\n\nDepartment heads shall circulate this notice to all batches and file a copy with the programme office. Students seeking clarification may write through their class adviser, quoting the relevant clause. The office will record the reply against the original request for future reference.\n\nReference KIT/2019/ATTENDANCE-POLICY-V1\nAcademic Council, Kestrelwood Institute of Technology",
+      "answer_span": "75%",
+      "scores": {
+        "R": 0.00219004736984276,
+        "T": 0.03133518477286722,
+        "A": 0.9,
+        "E": 0.005940403624170916,
+        "C": 0.0,
+        "S": 0.1436281568085533
+      }
+    },
+    {
+      "id": 0,
+      "doc_id": "hostel-fee-2022-23",
+      "chunk_id": "hostel-fee-2022-23#1",
+      "title": "Hostel Room Charges 2022-23",
+      "issuer": "Office of the Chief Warden",
+      "source_type": "official_circular",
+      "authority": 0.85,
+      "published_date": "2022-06-10",
+      "valid_from": "2022-07-01",
+      "valid_to": "2023-06-30",
+      "validity_state": "expired",
+      "set_aside_reason": "expired",
+      "snippet": "# Hostel Room Charges 2022-23\n\nKestrelwood Institute of Technology\nIssued by Office of the Chief Warden\nDate of publication 2022-06-10\n\n## 1. Hostel fee\n\nThe annual hostel fee for 2022-23 is ₹60,000. This notice covers room occupancy from 1 July 2022 to 30 June 2023 only. Mess purchases are accounted for separately by the residents’ cooperative. The amount applies to all residential blocks.\n\n## 2. Guidance for students\n\nPresent the allotment letter at the hostel counter to obtain a bank challan. Enter the block and room number on the reverse of the student copy and show the stamped counterfoil to the warden when collecting the room key. The hostel cashier will stamp the duplicate challan and send it directly to the resident tutor of the allotted block.\n\n## 3. Correspondence\n\nKeep a copy of the acknowledgement until the entry appears in your student ledger. If a debit appears twice, attach both transaction references to a single request. The accounts assistant will reconcile the entries with the bank statement before issuing a written reply.\n\nReference KIT/2022/HOSTEL-FEE-2022-23\nOffice of the Chief Warden, Kestrelwood Institute of Technology",
+      "answer_span": "₹60,000",
+      "scores": {
+        "R": 0.004563932650088623,
+        "T": 0.03133518477286722,
+        "A": 0.85,
+        "E": 0.0079001486331164,
+        "C": 0.0,
+        "S": 0.137567647172888
+      }
+    },
+    {
+      "id": 0,
+      "doc_id": "online-exams",
+      "chunk_id": "online-exams#1",
+      "title": "Emergency Arrangements for Examinations",
+      "issuer": "Examination Cell",
+      "source_type": "official_policy",
+      "authority": 0.9,
+      "published_date": "2020-03-29",
+      "valid_from": "2020-04-01",
+      "valid_to": "2021-12-31",
+      "validity_state": "expired",
+      "set_aside_reason": "expired",
+      "snippet": "# Emergency Arrangements for Examinations\n\nKestrelwood Institute of Technology\nIssued by Examination Cell\nDate of publication 2020-03-29\n\n## 1. Online exams\n\nStudents may take examinations online from 1 April 2020 through 31 December 2021. This temporary permission allows candidates to sit papers from home during the disruption to campus teaching. The permission lapses at the end of the stated period without a further order.\n\n## 2. Guidance for students\n\nUse the practice link sent to your institute address to check connectivity before the first paper. If the connection fails during a sitting, record the time and notify the invigilator immediately. Keep the submission receipt until the results are released. Candidates sharing a device with another family member should inform the coordinator of any timetable clash as early as possible.\n\n## 3. Correspondence\n\nDepartment heads shall circulate this notice to all batches and file a copy with the programme office. Students seeking clarification may write through their class adviser, quoting the relevant clause. The office will record the reply against the original request for future reference.\n\nReference KIT/2020/ONLINE-EXAMS\nExamination Cell, Kestrelwood Institute of Technology",
+      "answer_span": "If the connection fails during a sitting, record the time and notify the invigilator immediately",
+      "scores": {
+        "R": 0.002417841565697559,
+        "T": 0.007020617445666933,
+        "A": 0.9,
+        "E": 0.0,
+        "C": 0.0,
+        "S": 0.13737126011541242
+      }
+    }
+  ],
+  "conflicts": [
+    {
+      "chunk_a": "reevaluation-exam#1",
+      "chunk_b": "reevaluation-finance#1",
+      "sentence_a": "The re-evaluation fee is ₹500 per paper.",
+      "sentence_b": "The re-evaluation fee is ₹750 per paper.",
+      "contradiction_prob": 0.9964726567268372,
+      "resolved": false,
+      "resolution": null,
+      "winner": null
+    }
+  ],
+  "verification": {
+    "claims": [
+      {
+        "kind": "factual",
+        "text": "This document was issued by Examination Cell.",
+        "supported": true,
+        "entailment": 0.9954916834831238,
+        "evidence_id": 1
+      },
+      {
+        "kind": "factual",
+        "text": "The re-evaluation fee is ₹500 per paper.",
+        "supported": true,
+        "entailment": 0.9946723580360413,
+        "evidence_id": 1
+      },
+      {
+        "kind": "factual",
+        "text": "This document was issued by Finance Office.",
+        "supported": true,
+        "entailment": 0.9955283999443054,
+        "evidence_id": 2
+      },
+      {
+        "kind": "factual",
+        "text": "The re-evaluation fee is ₹750 per paper.",
+        "supported": true,
+        "entailment": 0.9944254159927368,
+        "evidence_id": 2
+      },
+      {
+        "kind": "factual",
+        "text": "The Examination Cell circular was published on 2025-01-10.",
+        "supported": false,
+        "entailment": 0.020776130259037018,
+        "evidence_id": 1
+      },
+      {
+        "kind": "factual",
+        "text": "This document is valid from 2025-01-10 to further notice.",
+        "supported": true,
+        "entailment": 0.9905670285224915,
+        "evidence_id": 1
+      },
+      {
+        "kind": "factual",
+        "text": "The Finance Office circular was published on 2025-01-12.",
+        "supported": false,
+        "entailment": 0.009155768901109695,
+        "evidence_id": 2
+      },
+      {
+        "kind": "factual",
+        "text": "This document is valid from 2025-01-12 to further notice.",
+        "supported": true,
+        "entailment": 0.9901009798049927,
+        "evidence_id": 2
+      }
+    ],
+    "support_rate": 0.75,
+    "passed": true,
+    "regenerated": false
+  },
+  "trace": {
+    "timings_ms": {
+      "scope": 0.022374995751306415,
+      "retrieve": 9.95291699655354,
+      "rerank": 61.53649999760091,
+      "features": 196.07941701542586,
+      "conflicts": 27.397541009122506,
+      "score": 0.07995800115168095,
+      "status": 0.011707976227626204,
+      "generate": 464.1808749875054,
+      "verify": 1597.1849999914411
+    },
+    "candidates_first_stage": 26,
+    "set_aside_count": 6,
+    "llm_model": "openai/gpt-oss-120b"
+  }
+}

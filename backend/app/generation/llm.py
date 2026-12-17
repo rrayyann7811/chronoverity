@@ -17,6 +17,8 @@ from openai import APIStatusError, OpenAI
 from app.config import ROOT, Settings, get_settings
 from app.db.models import Chunk
 from app.features.answerability import containing_sentence
+from app.generation.diagnostics import check_quota, response_info
+from app.generation.limiter import Limiter
 from app.generation.prompts import UNSUPPORTED, Prompt
 from app.schemas import AnswerStatus as Status
 from app.schemas import Evidence
@@ -66,22 +68,45 @@ class RemoteLLM:
     def __init__(self, settings: Settings, model: str) -> None:
         self.settings = settings
         self.model = model
+        self.limiter = Limiter(settings)
+        self.effort: str | None = None
 
     def request(self, messages: Messages, temperature: float, max_tokens: int) -> str:
         raise NotImplementedError
 
     def _complete(self, messages: Messages, temperature: float, max_tokens: int) -> str:
-        for attempt in range(5):
+        attempt = 0
+        while True:
+            reservation = self.limiter.reserve(
+                sum(len(m["content"]) for m in messages), max_tokens
+            )
+            response_info.set({})
             try:
-                return strip_reasoning(self.request(messages, temperature, max_tokens))
+                answer = strip_reasoning(
+                    self.request(messages, temperature, max_tokens)
+                )
+                info = response_info.get() or {}
+                usage = info.get("usage", {})
+                total = usage.get("total_tokens") or (
+                    (usage.get("prompt_tokens") or 0)
+                    + (usage.get("completion_tokens") or 0)
+                )
+                if total:
+                    self.limiter.reconcile(reservation, total)
+                return answer
             except (APIStatusError, httpx.HTTPStatusError) as exc:
                 response = exc.response
+                if response.status_code == 400 and self.effort:
+                    self.effort = None
+                    continue
+                if response.status_code == 429:
+                    check_quota(dict(response.headers))
                 if attempt == 4 or not (
                     response.status_code == 429 or 500 <= response.status_code < 600
                 ):
                     raise
                 time.sleep(retry_delay(response.headers.get("Retry-After"), attempt))
-        raise AssertionError("unreachable")
+                attempt += 1
 
     def complete(self, messages: Messages, temperature: float, max_tokens: int) -> str:
         if not self.settings.LLM_CACHE:
@@ -89,7 +114,14 @@ class RemoteLLM:
         path = ROOT / self.settings.LLM_CACHE_PATH
         path.parent.mkdir(parents=True, exist_ok=True)
         payload = json.dumps(
-            [self.model, messages, float(temperature), max_tokens], sort_keys=True
+            [
+                self.model,
+                messages,
+                float(temperature),
+                max_tokens,
+                self.settings.LLM_REASONING_EFFORT,
+            ],
+            sort_keys=True,
         )
         key = hashlib.sha256(payload.encode()).hexdigest()
         with closing(sqlite3.connect(path)) as db:
@@ -99,9 +131,14 @@ class RemoteLLM:
             row = db.execute(
                 "SELECT answer FROM responses WHERE key=?", (key,)
             ).fetchone()
-            if row:
+            if row and row[0].strip():
                 return row[0]
             answer = self._complete(messages, temperature, max_tokens)
+            if (
+                not answer
+                or (response_info.get() or {}).get("finish_reason") == "length"
+            ):
+                return answer
             with db:
                 db.execute(
                     "INSERT OR REPLACE INTO responses VALUES (?,?)", (key, answer)
@@ -116,6 +153,7 @@ class OpenAICompatibleLLM(RemoteLLM):
             raise ValueError(
                 "Configure OPENAI_COMPAT_MODEL and OPENAI_COMPAT_API_KEY for generation"
             )
+        self.effort = settings.LLM_REASONING_EFFORT or None
         self.client = OpenAI(
             api_key=settings.OPENAI_COMPAT_API_KEY,
             base_url=settings.OPENAI_COMPAT_BASE_URL,
@@ -130,8 +168,28 @@ class OpenAICompatibleLLM(RemoteLLM):
             messages=messages,
             temperature=temperature,
             max_tokens=max_tokens,
+            **({"reasoning_effort": self.effort} if self.effort else {}),
         )
-        return result.choices[0].message.content or ""
+        choice = result.choices[0]
+        raw = choice.message.content or ""
+        usage = result.usage
+        response_info.set(
+            {
+                "raw_answer": raw,
+                "finish_reason": choice.finish_reason,
+                "usage": {
+                    "total_tokens": getattr(usage, "total_tokens", None),
+                    "prompt_tokens": getattr(usage, "prompt_tokens", None),
+                    "completion_tokens": getattr(usage, "completion_tokens", None),
+                    "reasoning_tokens": getattr(
+                        getattr(usage, "completion_tokens_details", None),
+                        "reasoning_tokens",
+                        None,
+                    ),
+                },
+            }
+        )
+        return raw
 
 
 class OllamaLLM(RemoteLLM):
@@ -150,7 +208,19 @@ class OllamaLLM(RemoteLLM):
             },
             timeout=self.settings.LLM_TIMEOUT_S,
         )
-        return response.raise_for_status().json()["message"]["content"]
+        data = response.raise_for_status().json()
+        raw = data["message"].get("content") or ""
+        response_info.set(
+            {
+                "raw_answer": raw,
+                "finish_reason": data.get("done_reason"),
+                "usage": {
+                    "prompt_tokens": data.get("prompt_eval_count"),
+                    "completion_tokens": data.get("eval_count"),
+                },
+            }
+        )
+        return raw
 
 
 def _sentence(item: Evidence, question: str = "") -> str:

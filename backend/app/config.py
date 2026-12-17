@@ -2,6 +2,7 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Literal
 
+from pydantic import PositiveInt
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -18,6 +19,11 @@ class Settings(BaseSettings):
     LLM_CACHE: bool = True
     LLM_CACHE_PATH: str = "./data/llm_cache.db"
     LLM_TIMEOUT_S: float = 60.0
+    LLM_MAX_TOKENS: PositiveInt = 1024
+    LLM_REASONING_EFFORT: str | None = "low"
+    LLM_MAX_RPM: PositiveInt = 8
+    LLM_MAX_TPM: PositiveInt = 7000
+    LLM_EVIDENCE_MAX: PositiveInt = 4
     OLLAMA_BASE_URL: str = "http://localhost:11434"
     OLLAMA_MODEL: str = "qwen2.5:7b-instruct"
     OPENAI_COMPAT_BASE_URL: str = "https://api.groq.com/openai/v1"

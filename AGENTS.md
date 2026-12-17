@@ -151,7 +151,9 @@ Every model wrapper implements a small `Protocol` so tests can inject fakes.
 ### 5.2 LLM provider requirements (generation/llm.py)
 - One interface, complete(messages, temperature, max_tokens) -> str, implemented by OpenAICompatibleLLM (openai SDK with a custom base_url), OllamaLLM and MockLLM.
 - Retry HTTP 429 and 5xx up to four times with exponential backoff and jitter. Honour Retry-After and use LLM_TIMEOUT_S.
-- On-disk response cache (SQLite at LLM_CACHE_PATH) keyed by SHA-256 of (model, messages, temperature, max_tokens), enabled by LLM_CACHE=true.
+- LLM_MAX_TOKENS defaults to 1024 including reasoning. Send LLM_REASONING_EFFORT (low by default, blank disables) to compatible chat endpoints, dropping it for the session after HTTP 400. Empty and length-limited answers fail and are never cached.
+- Limit requests over a rolling minute with LLM_MAX_RPM (8) and LLM_MAX_TPM (7000), estimating one token per four characters and reconciling returned usage. LLM_EVIDENCE_MAX (4) limits prompt sources while preserving IDs and all unresolved contested positions.
+- On-disk response cache (SQLite at LLM_CACHE_PATH) keyed by SHA-256 of (model, messages, temperature, max_tokens, reasoning effort), enabled by LLM_CACHE=true.
 - The API key is read only from the environment (.env), never logged, never committed.
 
 ---
@@ -459,6 +461,11 @@ LLM_PROVIDER=openai_compatible                  # ollama | openai_compatible | m
 LLM_CACHE=true
 LLM_CACHE_PATH=./data/llm_cache.db
 LLM_TIMEOUT_S=60
+LLM_MAX_TOKENS=1024
+LLM_REASONING_EFFORT=low
+LLM_MAX_RPM=8
+LLM_MAX_TPM=7000
+LLM_EVIDENCE_MAX=4
 OLLAMA_BASE_URL=http://localhost:11434
 OLLAMA_MODEL=qwen2.5:7b-instruct
 OPENAI_COMPAT_BASE_URL=https://api.groq.com/openai/v1

@@ -184,3 +184,81 @@ def test_factory_mock_and_generated_citations(monkeypatch: pytest.MonkeyPatch) -
 def test_retry_date(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(llm.time, "time", lambda: 1.0)
     assert llm.retry_delay("Thu, 01 Jan 1970 00:00:10 GMT", 0) == 9.0
+
+
+def test_unicode_generation() -> None:
+    model = Mock()
+    model.complete.return_value = "Non‑breaking\u00a080\u202f% and 80 % ［１］."
+    assert (
+        generate_answer("Fee?", PAST, Status.CURRENT, [source()], model)
+        == "Non-breaking 80% and 80% [1]."
+    )
+    assert model.complete.call_args.args[-1] == 1024
+
+
+def test_contested_limit(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(llm.get_settings(), "LLM_EVIDENCE_MAX", 1)
+    items = [source(i) for i in range(1, 4)]
+    for item in items[1:]:
+        item.scores.C = 0.9
+    content = build_prompt("Fee?", PAST, Status.CONTESTED, items)[1]["content"]
+    assert "[1]" not in content and "[2]" in content and "[3]" in content
+    content = build_prompt("Fee?", PAST, Status.CURRENT, items)[1]["content"]
+    assert "[1]" in content and "[2]" not in content
+
+
+@pytest.mark.parametrize("rpm,tpm", [(1, 1000), (8, 100)])
+def test_budget(monkeypatch: pytest.MonkeyPatch, rpm: int, tpm: int) -> None:
+    now = [0.0]
+    monkeypatch.setattr(llm.time, "monotonic", lambda: now[0])
+
+    def advance(delay: float) -> None:
+        now[0] += delay
+
+    monkeypatch.setattr(llm.time, "sleep", advance)
+    limiter = llm.Limiter(Settings(LLM_MAX_RPM=rpm, LLM_MAX_TPM=tpm))
+    reservation = limiter.reserve(8, 10)
+    assert reservation.tokens == 12
+    limiter.reconcile(reservation, 90)
+    advance(7)
+    assert limiter.reserve(8, 10).started == 60
+
+
+def test_effort_and_length(tmp_path: Path) -> None:
+    from app.pipeline import answer_verified
+    from tests.test_verification import Exact
+
+    calls = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        calls.append(json.loads(request.content))
+        if len(calls) == 1:
+            return httpx.Response(400, json={"error": "unsupported reasoning_effort"})
+        return httpx.Response(
+            200,
+            json={
+                "choices": [
+                    {
+                        "finish_reason": "length" if len(calls) == 2 else "stop",
+                        "message": {
+                            "role": "assistant",
+                            "content": "The fee is ₹100 [1].",
+                        },
+                    }
+                ]
+            },
+        )
+
+    model = llm.OpenAICompatibleLLM(
+        Settings(
+            LLM_CACHE_PATH=str(tmp_path / "cache"),
+            OPENAI_COMPAT_API_KEY="fake",
+            OPENAI_COMPAT_MODEL="test",
+        ),
+        httpx.Client(transport=httpx.MockTransport(handler)),
+    )
+    _, result, _ = answer_verified(
+        "Fee?", PAST, Status.CURRENT, [source()], {}, model, Exact()
+    )
+    assert result and result.regenerated and result.passed
+    assert [call.get("reasoning_effort") for call in calls] == ["low", None, None]

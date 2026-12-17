@@ -107,3 +107,22 @@ an HTTP cache test using a fake provider.
 
 OPENAI_COMPAT_API_KEY and OPENAI_COMPAT_MODEL were unset. The real-provider
 run and its two JSON outputs are pending configuration and make demo-check.
+
+## 2026-12-17 — M5-0 real generation
+
+Two uncached Groq demo runs used openai/gpt-oss-120b. The diagnostic run
+failed with 19 length stops, 18 empty answers and 14 HTTP 429 responses.
+One truncated answer passed the old entailment check. The attempt log
+identifies the baseline by max_tokens 256 and the final run by 1024.
+
+Added reasoning effort negotiation, rolling request and token limits,
+prompt source selection, atomic instructions, Unicode normalization and
+explicit failure for empty or truncated answers. The report separates
+initial support from displayed support and flags extractive fallback.
+
+The final make demo-check exited 0. Mock and real each matched 12/12 statuses.
+All 10 real answers passed, with one successful scholarship retry, no
+fallback and no 429s. Two unsupported questions skipped generation.
+Passing does not guarantee complete citation coverage. The attendance
+answer included uncited metadata and scored 0.75. The limiter waited
+44 seconds during the run. make lint and make test passed (245 tests).

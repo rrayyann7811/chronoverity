@@ -6,6 +6,7 @@ from time import perf_counter
 
 from app.config import ROOT, get_settings
 from app.generation.citations import validate_citations
+from app.generation.diagnostics import attempts
 from app.generation.llm import LLM, MockLLM, get_llm
 from app.pipeline import ask
 from app.schemas import AnswerStatus, AskRequest
@@ -22,7 +23,12 @@ def run(name: str, llm: LLM, examples: list[dict[str, str]], lines: list[str]) -
     for row in examples:
         request = AskRequest(question=row["question"], as_of=row["as_of"])
         start = perf_counter()
-        result = ask(request, llm=llm)
+        rates: list[float] = []
+        token = attempts.set(rates)
+        try:
+            result = ask(request, llm=llm)
+        finally:
+            attempts.reset(token)
         elapsed = (perf_counter() - start) * 1000
         correct += result.status.value == row["status"]
         check = result.verification
@@ -36,8 +42,12 @@ def run(name: str, llm: LLM, examples: list[dict[str, str]], lines: list[str]) -
             ok = False
         answer = " ".join(result.answer.split())[:160].replace("|", "\\|")
         rate = f"{check.support_rate:.3f}" if check else "—"
+        first = f"{rates[0]:.3f}" if rates else "—"
+        fallback = (
+            "**True**" if check and check.regenerated and not check.passed else "False"
+        )
         rows.append(
-            f"| {request.question} | {row['status']} | {result.status.value} | {answer} | {rate} | {check.regenerated if check else '—'} | {elapsed:.0f} |"
+            f"| {request.question} | {row['status']} | {result.status.value} | {answer} | {rate} | {first} | {fallback} | {check.passed if check else '—'} | {check.regenerated if check else '—'} | {elapsed:.0f} |"
         )
         if (
             result.status in (AnswerStatus.OUTDATED, AnswerStatus.CONTESTED)
@@ -51,8 +61,8 @@ def run(name: str, llm: LLM, examples: list[dict[str, str]], lines: list[str]) -
         [
             f"## {name} — {correct}/{len(examples)}",
             "",
-            "| Question | Expected | Actual | Answer (160 chars) | Support | Regenerated | ms |",
-            "|---|---|---|---|---:|---|---:|",
+            "| Question | Expected | Actual | Answer (160 chars) | Support | first_attempt_support | fallback_used | passed | Regenerated | ms |",
+            "|---|---|---|---|---:|---:|---|---|---|---:|",
             *rows,
             "",
         ]
@@ -66,7 +76,7 @@ def main() -> None:
     lines = [
         "# End-to-end demo check",
         "",
-        "Rules mode. Latencies include cold starts and verification. Low-support generations are retried once.",
+        "Rules mode. Latencies include cold starts and verification. Support scores the displayed answer. Failed generations are retried once. **True** in fallback_used marks extractive replacement. Unsupported questions skip verification.",
         "",
     ]
     ok = run("mock", MockLLM(), examples, lines)

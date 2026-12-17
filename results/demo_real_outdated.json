@@ -1,0 +1,168 @@
+{
+  "question": "How much do I pay for a year in the hostel now?",
+  "answer": "The annual hostel fee for 2024-25 is ₹70,000 [1]. This document is valid from 2024-07-01 to 2025-06-30 [1]. This may no longer apply [1].",
+  "status": "OUTDATED",
+  "status_decision": {
+    "status": "OUTDATED",
+    "confidence": 1.0,
+    "source": "rules",
+    "rule_status": "OUTDATED",
+    "classifier_status": null,
+    "classifier_probs": null,
+    "reasons": [
+      "Only expired evidence answers the question. The latest policy ended on 2025-06-30."
+    ]
+  },
+  "temporal_scope": {
+    "kind": "implicit_now",
+    "reference_date": "2026-12-15",
+    "start": null,
+    "end": null,
+    "matched_text": "now"
+  },
+  "evidence": [
+    {
+      "id": 1,
+      "doc_id": "hostel-fee-2024-25",
+      "chunk_id": "hostel-fee-2024-25#1",
+      "title": "Hostel Room Charges 2024-25",
+      "issuer": "Office of the Chief Warden",
+      "source_type": "official_circular",
+      "authority": 0.85,
+      "published_date": "2024-06-10",
+      "valid_from": "2024-07-01",
+      "valid_to": "2025-06-30",
+      "validity_state": "expired",
+      "set_aside_reason": null,
+      "snippet": "# Hostel Room Charges 2024-25\n\nKestrelwood Institute of Technology\nIssued by Office of the Chief Warden\nDate of publication 2024-06-10\n\n## 1. Hostel fee\n\nThe annual hostel fee for 2024-25 is ₹70,000. This notice covers room occupancy from 1 July 2024 to 30 June 2025 only. Mess purchases are accounted for separately by the residents’ cooperative. The amount applies to all residential blocks.\n\n## 2. Guidance for students\n\nUse the payment link printed on your allotment advice. Check the academic year before authorising the transfer. Residents changing blocks must take their original receipt to the new warden for endorsement instead of initiating a second transaction. For transfers initiated by a parent, the remarks field must show the resident’s roll number rather than the account holder’s name.\n\n## 3. Correspondence\n\nKeep a copy of the acknowledgement until the entry appears in your student ledger. If a debit appears twice, attach both transaction references to a single request. The accounts assistant will reconcile the entries with the bank statement before issuing a written reply.\n\nReference KIT/2024/HOSTEL-FEE-2024-25\nOffice of the Chief Warden, Kestrelwood Institute of Technology",
+      "answer_span": "₹70,000",
+      "scores": {
+        "R": 0.7976051503787489,
+        "T": 0.2321726570682666,
+        "A": 0.85,
+        "E": 0.14484428064239732,
+        "C": 0.0,
+        "S": 0.5291876617257523
+      }
+    },
+    {
+      "id": 2,
+      "doc_id": "hostel-fee-2023-24",
+      "chunk_id": "hostel-fee-2023-24#1",
+      "title": "Hostel Room Charges 2023-24",
+      "issuer": "Office of the Chief Warden",
+      "source_type": "official_circular",
+      "authority": 0.85,
+      "published_date": "2023-06-10",
+      "valid_from": "2023-07-01",
+      "valid_to": "2024-06-30",
+      "validity_state": "expired",
+      "set_aside_reason": null,
+      "snippet": "# Hostel Room Charges 2023-24\n\nKestrelwood Institute of Technology\nIssued by Office of the Chief Warden\nDate of publication 2023-06-10\n\n## 1. Hostel fee\n\nThe annual hostel fee for 2023-24 is ₹65,000. This notice covers room occupancy from 1 July 2023 to 30 June 2024 only. Mess purchases are accounted for separately by the residents’ cooperative. The amount applies to all residential blocks.\n\n## 2. Guidance for students\n\nDownload the demand slip from the residence portal after confirming your allotment. Select the hostel account on the payment screen. Give the receipt number to the block clerk so that your name can be entered in the residents’ register. A resident returning to the same room must also complete the renewal entry in the register maintained at the lodge.\n\n## 3. Correspondence\n\nKeep a copy of the acknowledgement until the entry appears in your student ledger. If a debit appears twice, attach both transaction references to a single request. The accounts assistant will reconcile the entries with the bank statement before issuing a written reply.\n\nReference KIT/2023/HOSTEL-FEE-2023-24\nOffice of the Chief Warden, Kestrelwood Institute of Technology",
+      "answer_span": "₹65,000",
+      "scores": {
+        "R": 0.7726460109749145,
+        "T": 0.08541154733756284,
+        "A": 0.85,
+        "E": 0.3303052576764989,
+        "C": 0.0,
+        "S": 0.536217028276603
+      }
+    }
+  ],
+  "set_aside": [
+    {
+      "id": 0,
+      "doc_id": "hostel-fee-2022-23",
+      "chunk_id": "hostel-fee-2022-23#1",
+      "title": "Hostel Room Charges 2022-23",
+      "issuer": "Office of the Chief Warden",
+      "source_type": "official_circular",
+      "authority": 0.85,
+      "published_date": "2022-06-10",
+      "valid_from": "2022-07-01",
+      "valid_to": "2023-06-30",
+      "validity_state": "expired",
+      "set_aside_reason": "expired",
+      "snippet": "# Hostel Room Charges 2022-23\n\nKestrelwood Institute of Technology\nIssued by Office of the Chief Warden\nDate of publication 2022-06-10\n\n## 1. Hostel fee\n\nThe annual hostel fee for 2022-23 is ₹60,000. This notice covers room occupancy from 1 July 2022 to 30 June 2023 only. Mess purchases are accounted for separately by the residents’ cooperative. The amount applies to all residential blocks.\n\n## 2. Guidance for students\n\nPresent the allotment letter at the hostel counter to obtain a bank challan. Enter the block and room number on the reverse of the student copy and show the stamped counterfoil to the warden when collecting the room key. The hostel cashier will stamp the duplicate challan and send it directly to the resident tutor of the allotted block.\n\n## 3. Correspondence\n\nKeep a copy of the acknowledgement until the entry appears in your student ledger. If a debit appears twice, attach both transaction references to a single request. The accounts assistant will reconcile the entries with the bank statement before issuing a written reply.\n\nReference KIT/2022/HOSTEL-FEE-2022-23\nOffice of the Chief Warden, Kestrelwood Institute of Technology",
+      "answer_span": "₹60,000",
+      "scores": {
+        "R": 0.6981889881685195,
+        "T": 0.03133518477286722,
+        "A": 0.85,
+        "E": 0.14025075318583155,
+        "C": 0.0,
+        "S": 0.4481053205184391
+      }
+    },
+    {
+      "id": 0,
+      "doc_id": "attendance-policy-v1",
+      "chunk_id": "attendance-policy-v1#1",
+      "title": "Minimum Attendance Policy",
+      "issuer": "Academic Council",
+      "source_type": "official_policy",
+      "authority": 0.9,
+      "published_date": "2019-06-15",
+      "valid_from": "2019-07-01",
+      "valid_to": "2023-06-30",
+      "validity_state": "expired",
+      "set_aside_reason": "expired",
+      "snippet": "# Minimum Attendance Policy\n\nKestrelwood Institute of Technology\nIssued by Academic Council\nDate of publication 2019-06-15\n\n## 1. Attendance\n\nThe minimum attendance requirement is 75% in each course. The class teacher shall count sessions actually conducted, including make-up classes entered in the timetable. A cancelled lecture must be struck off the register before the percentage is calculated.\n\n## 2. Guidance for students\n\nCheck the monthly register displayed outside the department office. Report an omitted entry to the class teacher with the date, subject code and period. The teacher will compare the signed roll with the departmental copy before endorsing a correction. For a student admitted after the first teaching day, the register begins on the date recorded in the admission order.\n\n## 3. Correspondence\n\nDepartment heads shall circulate this notice to all batches and file a copy with the programme office. Students seeking clarification may write through their class adviser, quoting the relevant clause. The office will record the reply against the original request for future reference.\n\nReference KIT/2019/ATTENDANCE-POLICY-V1\nAcademic Council, Kestrelwood Institute of Technology",
+      "answer_span": "75%",
+      "scores": {
+        "R": 0.0023447685603197855,
+        "T": 0.03133518477286722,
+        "A": 0.9,
+        "E": 0.0044097193890552805,
+        "C": 0.0,
+        "S": 0.1433073742259652
+      }
+    }
+  ],
+  "conflicts": [],
+  "verification": {
+    "claims": [
+      {
+        "kind": "factual",
+        "text": "The annual hostel fee for 2024-25 is ₹70,000.",
+        "supported": true,
+        "entailment": 0.9940535426139832,
+        "evidence_id": 1
+      },
+      {
+        "kind": "factual",
+        "text": "This document is valid from 2024-07-01 to 2025-06-30.",
+        "supported": true,
+        "entailment": 0.992681086063385,
+        "evidence_id": 1
+      },
+      {
+        "kind": "meta",
+        "text": "This may no longer apply.",
+        "supported": false,
+        "entailment": 0.0,
+        "evidence_id": null
+      }
+    ],
+    "support_rate": 1.0,
+    "passed": true,
+    "regenerated": false
+  },
+  "trace": {
+    "timings_ms": {
+      "scope": 0.037124991649761796,
+      "retrieve": 9.584874991560355,
+      "rerank": 60.23595799342729,
+      "features": 195.11520801461302,
+      "conflicts": 0.007916998583823442,
+      "score": 0.0776659871917218,
+      "status": 0.036375015042722225,
+      "generate": 727.9603750212118,
+      "verify": 498.9799589966424
+    },
+    "candidates_first_stage": 26,
+    "set_aside_count": 2,
+    "llm_model": "openai/gpt-oss-120b"
+  }
+}
