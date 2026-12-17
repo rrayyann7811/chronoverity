@@ -50,3 +50,28 @@ synthetic test accuracy with Colab and records an MPS precision decision
 beside the model. Missing or stale precision records default to fp32.
 Run `make tune-hybrid` for the validation-only grid and sampled peak MPS
 driver bytes. The M6 defaults are hybrid with confidence at least 0.95.
+
+## Evaluate the frozen configuration
+
+After ingestion, synthetic generation and classifier installation, run
+`make eval`. It reads the 48 handwritten questions, runs the six status
+configurations and edits synthetic test examples in memory for the probes.
+The status comparison uses question-level bootstrap resampling. Each draw
+uses the same six labels, including zero F1 for an absent class. The two
+abstaining labels are INSUFFICIENT and UNSUPPORTED. Timing excludes
+generation, verification, model loading and probe inference.
+
+Use `make eval ARGS=--llm` only for a budgeted full-hybrid run. This checks
+the provider's remaining-request header on the model listing and, when
+necessary, on a one-token completion. It skips generation below 70 or
+with no confirmed allowance. A provider key, model name and enabled cache
+are required. Raw questions and evidence are sent to the configured provider
+on cache misses. Review the three files under `results/` before rerunning,
+since a new evaluation replaces the report. The API exposes the most recent
+JSON at `GET /api/eval/latest`. Missing reports return HTTP 404.
+
+If a provider connection fails, remaining questions use the cache only.
+For offline recovery use `make eval ARGS=--cache-only`. This mode never
+constructs a provider HTTP client. The report lists incomplete question IDs
+and excludes them from generation metrics. Status metrics always use all
+48 questions. A partial run can overrepresent topics early in the test file.

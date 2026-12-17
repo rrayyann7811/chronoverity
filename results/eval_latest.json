@@ -1,0 +1,495 @@
+{
+  "questions": 48,
+  "threshold": 0.95,
+  "labels": [
+    "CURRENT",
+    "OUTDATED",
+    "PERIOD_SPECIFIC",
+    "CONTESTED",
+    "INSUFFICIENT",
+    "UNSUPPORTED"
+  ],
+  "configurations": {
+    "vanilla": {
+      "accuracy": 0.3333333333333333,
+      "accuracy_ci": [
+        0.20833333333333334,
+        0.4588541666666662
+      ],
+      "macro_f1": 0.2222222222222222,
+      "macro_f1_ci": [
+        0.1910423925667828,
+        0.24842767295597482
+      ],
+      "per_class_f1": {
+        "CURRENT": 0.3333333333333333,
+        "OUTDATED": 0.0,
+        "PERIOD_SPECIFIC": 0.0,
+        "CONTESTED": 0.0,
+        "INSUFFICIENT": 0.0,
+        "UNSUPPORTED": 1.0
+      },
+      "confusion_matrix": [
+        [
+          8,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          8,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          8,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          8,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          8,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          8
+        ]
+      ],
+      "abstention_precision": 1.0,
+      "abstention_recall": 0.5,
+      "errors": 32,
+      "mean_latency_ms": 83.05726737368484
+    },
+    "+temporal": {
+      "accuracy": 0.625,
+      "accuracy_ci": [
+        0.4791666666666667,
+        0.75
+      ],
+      "macro_f1": 0.5546218487394957,
+      "macro_f1_ci": [
+        0.4906906906906907,
+        0.6
+      ],
+      "per_class_f1": {
+        "CURRENT": 0.47058823529411764,
+        "OUTDATED": 0.8571428571428571,
+        "PERIOD_SPECIFIC": 1.0,
+        "CONTESTED": 0.0,
+        "INSUFFICIENT": 0.0,
+        "UNSUPPORTED": 1.0
+      },
+      "confusion_matrix": [
+        [
+          8,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          2,
+          6,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          8,
+          0,
+          0,
+          0
+        ],
+        [
+          8,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          8,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          8
+        ]
+      ],
+      "abstention_precision": 1.0,
+      "abstention_recall": 0.5,
+      "errors": 18,
+      "mean_latency_ms": 83.34162591806187
+    },
+    "+authority+conflict": {
+      "accuracy": 0.6666666666666666,
+      "accuracy_ci": [
+        0.5416666666666666,
+        0.7921874999999995
+      ],
+      "macro_f1": 0.6047619047619047,
+      "macro_f1_ci": [
+        0.4880159627953746,
+        0.6924398725154772
+      ],
+      "per_class_f1": {
+        "CURRENT": 0.5714285714285714,
+        "OUTDATED": 0.8571428571428571,
+        "PERIOD_SPECIFIC": 1.0,
+        "CONTESTED": 0.4,
+        "INSUFFICIENT": 0.0,
+        "UNSUPPORTED": 0.8
+      },
+      "confusion_matrix": [
+        [
+          8,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          2,
+          6,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          8,
+          0,
+          0,
+          0
+        ],
+        [
+          2,
+          0,
+          0,
+          2,
+          0,
+          4
+        ],
+        [
+          8,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          8
+        ]
+      ],
+      "abstention_precision": 0.6666666666666666,
+      "abstention_recall": 0.5,
+      "errors": 16,
+      "mean_latency_ms": 287.605425310782
+    },
+    "full-rules": {
+      "accuracy": 0.75,
+      "accuracy_ci": [
+        0.625,
+        0.8541666666666666
+      ],
+      "macro_f1": 0.7428571428571429,
+      "macro_f1_ci": [
+        0.6188320802005013,
+        0.843956608005521
+      ],
+      "per_class_f1": {
+        "CURRENT": 0.6,
+        "OUTDATED": 0.8571428571428571,
+        "PERIOD_SPECIFIC": 1.0,
+        "CONTESTED": 0.4,
+        "INSUFFICIENT": 0.6,
+        "UNSUPPORTED": 1.0
+      },
+      "confusion_matrix": [
+        [
+          6,
+          0,
+          0,
+          0,
+          2,
+          0
+        ],
+        [
+          1,
+          6,
+          0,
+          0,
+          1,
+          0
+        ],
+        [
+          0,
+          0,
+          8,
+          0,
+          0,
+          0
+        ],
+        [
+          3,
+          0,
+          0,
+          2,
+          3,
+          0
+        ],
+        [
+          2,
+          0,
+          0,
+          0,
+          6,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          8
+        ]
+      ],
+      "abstention_precision": 0.7,
+      "abstention_recall": 0.875,
+      "errors": 12,
+      "mean_latency_ms": 280.0630026243501
+    },
+    "classifier-only": {
+      "accuracy": 0.4583333333333333,
+      "accuracy_ci": [
+        0.3125,
+        0.6041666666666666
+      ],
+      "macro_f1": 0.40902871494976756,
+      "macro_f1_ci": [
+        0.28503205128205134,
+        0.5095003217503217
+      ],
+      "per_class_f1": {
+        "CURRENT": 0.16666666666666666,
+        "OUTDATED": 0.2222222222222222,
+        "PERIOD_SPECIFIC": 0.875,
+        "CONTESTED": 0.7692307692307693,
+        "INSUFFICIENT": 0.42105263157894735,
+        "UNSUPPORTED": 0.0
+      },
+      "confusion_matrix": [
+        [
+          1,
+          0,
+          0,
+          0,
+          7,
+          0
+        ],
+        [
+          3,
+          1,
+          1,
+          0,
+          3,
+          0
+        ],
+        [
+          0,
+          0,
+          7,
+          0,
+          1,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          5,
+          3,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          8,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          8,
+          0
+        ]
+      ],
+      "abstention_precision": 0.5333333333333333,
+      "abstention_recall": 1.0,
+      "errors": 26,
+      "mean_latency_ms": 385.33567704325833
+    },
+    "full-hybrid": {
+      "accuracy": 0.75,
+      "accuracy_ci": [
+        0.625,
+        0.8541666666666666
+      ],
+      "macro_f1": 0.7428571428571429,
+      "macro_f1_ci": [
+        0.6188320802005013,
+        0.843956608005521
+      ],
+      "per_class_f1": {
+        "CURRENT": 0.6,
+        "OUTDATED": 0.8571428571428571,
+        "PERIOD_SPECIFIC": 1.0,
+        "CONTESTED": 0.4,
+        "INSUFFICIENT": 0.6,
+        "UNSUPPORTED": 1.0
+      },
+      "confusion_matrix": [
+        [
+          6,
+          0,
+          0,
+          0,
+          2,
+          0
+        ],
+        [
+          1,
+          6,
+          0,
+          0,
+          1,
+          0
+        ],
+        [
+          0,
+          0,
+          8,
+          0,
+          0,
+          0
+        ],
+        [
+          3,
+          0,
+          0,
+          2,
+          3,
+          0
+        ],
+        [
+          2,
+          0,
+          0,
+          0,
+          6,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          8
+        ]
+      ],
+      "abstention_precision": 0.7,
+      "abstention_recall": 0.875,
+      "errors": 12,
+      "mean_latency_ms": 385.3697038982015
+    }
+  },
+  "probes": {
+    "CONTESTED": {
+      "total": 100,
+      "correct_changes": 0
+    },
+    "CURRENT": {
+      "total": 100,
+      "correct_changes": 100
+    }
+  },
+  "generation_note": "The single live run began with 73 remaining requests. Groq disconnected after 25 successful completions. Status latencies are from the original no-LLM run. Offline replay of cached answers only. **Partial generation metrics.** Excluded 16 incomplete questions (q025, q026, q027, q028, q029, q030, q031, q032, q033, q034, q035, q036, q037, q038, q039, q040). Status metrics cover all questions. Only CURRENT, OUTDATED and PERIOD_SPECIFIC targets were recovered. These rates cannot represent CONTESTED or INSUFFICIENT.",
+  "generation_missing_ids": [
+    "q025",
+    "q026",
+    "q027",
+    "q028",
+    "q029",
+    "q030",
+    "q031",
+    "q032",
+    "q033",
+    "q034",
+    "q035",
+    "q036",
+    "q037",
+    "q038",
+    "q039",
+    "q040"
+  ],
+  "generation": {
+    "answered": 24,
+    "targets": 24,
+    "answer_contains_accuracy": 0.9166666666666666,
+    "citation_validity": 0.9384615384615385,
+    "mean_support_rate": 0.8638888888888889,
+    "fallback_rate": 0.041666666666666664
+  }
+}

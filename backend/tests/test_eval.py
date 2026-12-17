@@ -1,0 +1,147 @@
+import json
+from pathlib import Path
+from unittest.mock import Mock
+
+import httpx
+import pytest
+from fastapi.testclient import TestClient
+from training.eval_generation import preflight, summarize
+from training.eval_metrics import LABELS, metrics
+from training.probes import perturb
+
+from app.api import routes
+from app.config import get_settings
+from app.main import app
+
+
+def test_metrics() -> None:
+    perfect = metrics(LABELS, LABELS)
+    assert perfect["accuracy"] == perfect["macro_f1"] == 1
+    assert perfect["accuracy_ci"] == [1, 1]
+    truth = ["CURRENT", "INSUFFICIENT", "UNSUPPORTED", "CURRENT"]
+    pred = ["UNSUPPORTED", "UNSUPPORTED", "CURRENT", "CURRENT"]
+    m = metrics(truth, pred)
+    assert m == metrics(truth, pred, seed=42)
+    assert m["errors"] == 3 and m["accuracy"] == 0.25
+    assert m["confusion_matrix"][4][5] == 1
+    assert m["abstention_recall"] == m["abstention_precision"] == 0.5
+    assert m["macro_f1"] == pytest.approx(0.5 / 6)
+    assert m["accuracy_ci"] == [0, 0.75]
+    assert m["macro_f1_ci"][0] <= m["macro_f1"] <= m["macro_f1_ci"][1]
+
+
+@pytest.mark.parametrize(
+    "first,second",
+    [("₹1,500", "Rs. 900"), ("1000 rupees", "₹2,000"), ("3 days", "15 days")],
+)
+def test_counterfactuals(first: str, second: str) -> None:
+    a = f"[1] state=valid valid=2023..open | The fee at Birch is {first}."
+    b = f"[2] state=valid valid=2024..open | Birch sets the fee at {second}."
+    noise = "[3] state=expired | Birch sets the fee at 30."
+    row = {
+        "label": "CONTESTED",
+        "group": "Birch/fee",
+        "text": "Fee?\n" + a + "\n" + b + "\n" + noise,
+    }
+    assert perturb(row) == row["text"].replace(second, first)
+    row.update(label="CURRENT", text="Fee?\n" + a + "\n" + noise)
+    edited = perturb(row)
+    assert (
+        first not in edited
+        and "Birch reviews the fee" in edited
+        and edited.endswith(noise)
+    )
+
+
+def test_low_budget(monkeypatch: pytest.MonkeyPatch) -> None:
+    cfg = get_settings()
+    monkeypatch.setattr(cfg, "LLM_PROVIDER", "openai_compatible")
+    monkeypatch.setattr(cfg, "OPENAI_COMPAT_API_KEY", "fake")
+    monkeypatch.setattr(cfg, "LLM_CACHE", True)
+    client = Mock()
+    client.get.return_value = httpx.Response(
+        200, headers={"x-ratelimit-remaining-requests": "69"}
+    )
+    context = Mock()
+    context.__enter__ = Mock(return_value=client)
+    context.__exit__ = Mock(return_value=False)
+    monkeypatch.setattr(httpx, "Client", Mock(return_value=context))
+    model, note = preflight()
+    assert model is None and "69" in note
+    client.post.assert_not_called()
+
+
+def test_generation_denominators() -> None:
+    result = summarize(
+        [
+            {
+                "contains": True,
+                "facts": 2,
+                "cited": 1,
+                "support": 0.5,
+                "fallback": True,
+            },
+            {
+                "contains": None,
+                "facts": 0,
+                "cited": 0,
+                "support": None,
+                "fallback": False,
+            },
+        ]
+    )
+    assert result["answer_contains_accuracy"] == result["fallback_rate"] == 1
+    assert result["citation_validity"] == result["mean_support_rate"] == 0.5
+
+
+def test_latest(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    path = tmp_path / "latest.json"
+    monkeypatch.setattr(routes, "EVAL_PATH", path)
+    client = TestClient(app)
+    assert client.get("/api/eval/latest").status_code == 404
+    doc = {"configurations": {"full-rules": {"accuracy": 0.5}}}
+    path.write_text(json.dumps(doc))
+    assert client.get("/api/eval/latest").json() == doc
+
+
+@pytest.mark.parametrize("remaining,allowed", [("70", True), ("unknown", False)])
+def test_quota_probe(
+    monkeypatch: pytest.MonkeyPatch, remaining: str, allowed: bool
+) -> None:
+    cfg = get_settings()
+    monkeypatch.setattr(cfg, "LLM_PROVIDER", "openai_compatible")
+    monkeypatch.setattr(cfg, "OPENAI_COMPAT_API_KEY", "fake")
+    monkeypatch.setattr(cfg, "LLM_CACHE", True)
+    transport = httpx.MockTransport(
+        lambda req: httpx.Response(
+            200,
+            headers={"x-ratelimit-remaining-requests": remaining}
+            if req.method == "POST"
+            else {},
+        )
+    )
+    client = httpx.Client(transport=transport)
+    monkeypatch.setattr(httpx, "Client", lambda **kw: client)
+    monkeypatch.setattr("training.eval_generation.OpenAICompatibleLLM", Mock())
+    model, note = preflight()
+    assert (model is not None) == allowed and remaining in note
+
+
+def test_offline_replay(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    from training.eval_generation import CacheMiss, CacheOnly
+
+    from app.generation.llm import RemoteLLM
+
+    cfg = get_settings()
+    monkeypatch.setattr(cfg, "LLM_CACHE", True)
+    monkeypatch.setattr(cfg, "LLM_CACHE_PATH", str(tmp_path / "test.db"))
+    monkeypatch.setattr(cfg, "OPENAI_COMPAT_MODEL", "fake")
+    replay = CacheOnly()
+    with pytest.raises(CacheMiss):
+        replay.complete([], 0.0, 10)
+    source = RemoteLLM(cfg, "fake")
+    monkeypatch.setattr(source, "request", Mock(return_value="Cached."))
+    source.complete([], 0.0, 10)
+    assert replay.complete([], 0.0, 10) == "Cached."
+    with pytest.raises(CacheMiss):
+        replay.complete([], 0.0, 11)

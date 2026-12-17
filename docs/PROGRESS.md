@@ -166,3 +166,25 @@ status_val examples the best hybrid threshold was 0.95, tying rules at
 0.864935 macro-F1. Selected hybrid under the predeclared tie policy.
 Classifier-only uses argmax. Hybrid preserves rule-based UNSUPPORTED.
 No handwritten scores were used for selection. Lint and 257 tests passed.
+
+## 2026-12-17 — M6 evaluation and shortcut probes
+
+make eval completed all six configurations on 48 handwritten questions.
+Rules and hybrid both reached 0.750 accuracy and 0.743 macro-F1, with
+12 errors each. Classifier-only made 26 errors despite synthetic parity.
+Equalizing contested values changed 0/100 predictions correctly. Removing
+current values changed 100/100 to INSUFFICIENT. No thresholds, rules,
+prompts or datasets changed after seeing test results.
+
+make eval ARGS=--llm ran once after the header showed 73 requests left.
+Groq disconnected after 25 successful completions. No further live calls
+were made. make eval ARGS=--cache-only recovered q001–q024, covering three
+statuses. Containment was 22/24, citation validity 93.85%, mean support
+86.39% and fallback 1/24. Generation for q025–q040 remains unevaluated.
+The eight unsupported questions skip generation. The harness now switches
+to cache-only recovery on provider errors and labels incomplete coverage.
+
+Retained the original offline latency measurements and verified identical
+status metrics and probes on replay. Confirmed the error counts in
+results/error_analysis.md, JSON equality at GET /api/eval/latest and
+404 for a missing report. make lint and make test passed (267 tests).

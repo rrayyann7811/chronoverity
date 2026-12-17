@@ -21,7 +21,7 @@ ingest:
 	PYTHONPATH=backend uv run --project backend python -m app.ingestion.indexer
 
 eval:
-	@echo "not implemented yet"
+	PYTHONPATH=backend:. uv run --project backend python -m training.evaluate $(ARGS)
 
 .PHONY: warmup retrieval-check
 warmup:

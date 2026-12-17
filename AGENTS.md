@@ -525,17 +525,25 @@ Grid search on `retrieval_val.jsonl`: α+β+γ+δ = 1 on a 0.1 grid, λ ∈ {0, 
 Objective: MRR of the first gold document among valid evidence. Within 0.005 of best answerable-query MRR, minimize L1 distance to defaults. Write `weights.json` and a log of the top 10 settings.
 
 ### 10.5 Evaluation (`training/evaluate.py`)
-Runs on `handwritten.jsonl` (test only). Configurations:
-1. `vanilla` — R only, no temporal filter, status always `CURRENT` unless nothing retrieved
-2. `+temporal`
-3. `+authority+conflict`
-4. `full-rules`
-5. `full-hybrid` (with classifier)
+Select the hybrid threshold on `status_val.jsonl` alone, using macro-F1 on
+0.50 through 0.95 in 0.05 steps. Prefer the higher threshold on a tie.
+Use hybrid by default if its validation macro-F1 equals or exceeds rules.
 
-Metrics: status accuracy, macro-F1, per-class F1, confusion matrix, answer-contains accuracy (needs LLM;
-skip with `--no-llm`), abstention precision/recall (abstain = `INSUFFICIENT` or `UNSUPPORTED`),
-citation validity, mean verification support rate, mean latency.
-Writes `results/eval_latest.json` and `results/eval_latest.md`.
+Run `make eval` on `handwritten.jsonl` (test only) with frozen settings.
+1. `vanilla` ranks by R alone and returns CURRENT unless all candidates fall below TAU_REL.
+2. `+temporal` adds partitioning, T, OUTDATED and PERIOD_SPECIFIC.
+3. `+authority+conflict` adds A, conflict resolution and CONTESTED.
+4. `full-rules` includes calibrated E, the answer-type guard and INSUFFICIENT.
+5. `classifier-only` uses classifier argmax on the pre-decision state.
+6. `full-hybrid` uses the selected threshold and preserves UNSUPPORTED.
+
+Report status accuracy and macro-F1 with 95% bootstrap intervals (1,000
+resamples, seed 42), per-class F1, confusion matrices, abstention precision
+and recall, mean latency and synthetic shortcut probes. Generation is off
+unless `make eval ARGS=--llm` is requested. Use the cache and only evaluate
+full-hybrid generation with at least 70 remaining requests confirmed.
+Write `results/eval_latest.json`, `results/eval_latest.md` and
+`results/error_analysis.md`. Never tune on these results.
 
 ---
 
