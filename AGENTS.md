@@ -264,6 +264,7 @@ class Conflict(BaseModel):
     winner: str | None = None   # chunk_id
 
 class Claim(BaseModel):
+    kind: Literal["factual", "meta"]
     text: str; supported: bool; entailment: float; evidence_id: int | None
 
 class Verification(BaseModel):
@@ -294,7 +295,7 @@ class AskResponse(BaseModel):
     set_aside: list[Evidence]
     conflicts: list[Conflict]
     verification: Verification | None
-    trace: Trace | None
+    trace: Trace | None = None  # omitted when debug=false
 
 class DocumentSummary(BaseModel):
     doc_id: str; title: str; topic: str; version: int | None; issuer: str; source_type: str
@@ -312,7 +313,7 @@ Endpoints (prefix `/api`):
 | GET | `/health` | `{status, version, llm_provider, status_mode, index_ready: bool, api_key_configured: bool}` |
 | POST | `/debug/retrieve` | Debug only. Accepts `{question, as_of?}` and returns `{scope, content_query, kept, set_aside}` with ranks, RRF, R, validity, reason and T. |
 | POST | `/debug/score` | Debug only. Accepts `{question, as_of?, top_k?}` and returns `{scope, content_query, evidence, set_aside, conflicts, answerability_reasons, timings_ms}`. |
-| POST | `/ask` | `AskResponse` |
+| POST | `/ask` | `AskResponse` with trace omitted when `debug=false`. |
 | GET | `/documents` | `list[DocumentSummary]` (filter `?topic=`) |
 | GET | `/documents/{doc_id}` | `DocumentDetail` |
 | GET | `/topics/{topic}/timeline` | versions of a topic ordered by `valid_from` |
@@ -436,9 +437,14 @@ drop out-of-range IDs and flag uncited factual sentences. UNSUPPORTED bypasses g
 
 ### 8.8 Verification
 
-Split the answer into sentences (claims), ignoring citation markers. For each claim, entailment =
-max NLI entailment over its cited evidence chunks (or over all selected evidence if it has no citation).
-`supported = entailment ≥ 0.5`. `support_rate = supported / total`. `passed = support_rate ≥ 0.5`.
+Split the answer with `app/text.py`, associate citations with each sentence and remove the markers.
+List meta statements about the answer or knowledge base but exclude them from support calculations.
+For each factual claim, take maximum NLI entailment over every contiguous one-to-three-sentence
+window of each cited chunk's model_text and a sentence giving issuer, publication and validity dates.
+Use all evidence if uncited. Record the best evidence ID. A claim is supported at entailment ≥ 0.5.
+Support rate is the fraction of supported factual claims, zero when no factual claims exist.
+Below 0.5 retry once with stricter instructions. On another failure verify the extractive fallback
+for display but retain passed=false and regenerated=true. UNSUPPORTED skips both generation and verification.
 
 ---
 

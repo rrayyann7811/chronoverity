@@ -2,26 +2,9 @@ import pytest
 from fastapi.testclient import TestClient
 
 from app.main import app
-from app.schemas import AnswerStatus, AskRequest, AskResponse
+from app.schemas import AskRequest
 
 client = TestClient(app)
-
-
-def test_mock_response() -> None:
-    question = "What is the minimum attendance requirement?"
-    response = client.post("/api/ask", json={"question": question})
-    assert response.status_code == 200
-    result = AskResponse.model_validate(response.json())
-    assert result.question == question
-    assert result.status == result.status_decision.status == AnswerStatus.CURRENT
-    assert [item.id for item in result.evidence] == [1, 2]
-    (previous,) = result.set_aside
-    assert previous.id == 0 and previous.set_aside_reason == "superseded"
-    (conflict,) = result.conflicts
-    assert conflict.resolved and conflict.winner == result.evidence[0].chunk_id
-    assert conflict.chunk_b == previous.chunk_id
-    assert result.verification and result.verification.passed
-    assert result.trace and result.trace.set_aside_count == 1
 
 
 @pytest.mark.parametrize(

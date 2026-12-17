@@ -60,6 +60,7 @@ export interface Conflict {
 }
 
 export interface Claim {
+  kind: 'factual' | 'meta';
   text: string;
   supported: boolean;
   entailment: number;
@@ -100,7 +101,7 @@ export interface AskResponse {
   set_aside: Evidence[];
   conflicts: Conflict[];
   verification: Verification | null;
-  trace: Trace | null;
+  trace?: Trace | null;
 }
 
 export interface DocumentSummary {

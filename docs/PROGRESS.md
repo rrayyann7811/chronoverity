@@ -88,3 +88,22 @@ Lint and 223 tests passed. The [status check](../results/status_check.md)
 matched all 12 examples with real retrieval and scoring, without LLM calls
 or relevance rule changes. Provider HTTP tests used fakes. Verification,
 pipeline assembly and replacing the mock /api/ask remain for M4b.
+
+## 2026-12-17 — M4b verification and end-to-end /api/ask
+
+Replaced the fixed response with the full pipeline. Claims now distinguish
+factual and meta statements. Batched NLI checks one-to-three-sentence
+windows and validity metadata. One strict retry precedes a verified
+extractive fallback that retains passed=false. The trace measures nine stages
+and is omitted for debug=false.
+
+Initial mock answers combined policy text and metadata in a single claim,
+which failed entailment on four questions. Splitting these claims restored
+support without changing thresholds. The [demo](../results/demo_check.md)
+matched 12/12 statuses with real retrieval, scoring and NLI plus MockLLM.
+All ten verified answers scored 1.0 with no regeneration. The two unsupported
+answers skipped generation. Lint, TypeScript and 240 tests passed, including
+an HTTP cache test using a fake provider.
+
+OPENAI_COMPAT_API_KEY and OPENAI_COMPAT_MODEL were unset. The real-provider
+run and its two JSON outputs are pending configuration and make demo-check.

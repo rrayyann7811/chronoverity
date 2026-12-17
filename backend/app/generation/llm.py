@@ -153,8 +153,25 @@ class OllamaLLM(RemoteLLM):
         return response.raise_for_status().json()["message"]["content"]
 
 
-def _sentence(item: Evidence) -> str:
+def _sentence(item: Evidence, question: str = "") -> str:
+    """§8.7. For insufficient evidence prefer a sentence matching query terms over an unrelated weak span."""
     body = model_text(Chunk(text=item.snippet), body_only=True)
+    if question and body:
+        terms = set(re.findall(r"\b\w{4,}\b", question.casefold()))
+
+        def overlap(sentence: str) -> int:
+            """§8.7. Count distinct content terms shared with the question."""
+            return len(terms.intersection(re.findall(r"\w+", sentence.casefold())))
+
+        best = max(split_sentences(body), key=overlap)
+        if overlap(best) and (
+            not item.answer_span
+            or not any(
+                item.answer_span in sentence and overlap(sentence)
+                for sentence in split_sentences(body)
+            )
+        ):
+            return best.rstrip(".!?")
     if item.answer_span and item.answer_span in body:
         start = body.index(item.answer_span)
         sentence = containing_sentence(body, start, start + len(item.answer_span))
@@ -180,12 +197,8 @@ class MockLLM:
         sources = sources or messages.evidence
         if not sources:
             return "The available evidence does not establish the requested detail."
-        if status == Status.OUTDATED:
-            e = sources[0]
-            return f"{_sentence(e)} [{e.id}]. This expired on {e.valid_to} and may no longer apply [{e.id}]."
-        if status == Status.INSUFFICIENT:
-            e = sources[0]
-            return f"{_sentence(e)} [{e.id}]. The requested detail is missing from this evidence [{e.id}]."
+        if status in {Status.OUTDATED, Status.INSUFFICIENT}:
+            sources = sources[:1]
         answers = []
         windows = set()
         distinct_windows = {(s.valid_from, s.valid_to) for s in sources}
@@ -194,14 +207,30 @@ class MockLLM:
             if window in windows and status != Status.CONTESTED:
                 continue
             windows.add(window)
-            prefix = f"{e.issuer} reports " if status == Status.CONTESTED else ""
-            dates = (
-                f" (valid {e.valid_from or 'unknown'} to {e.valid_to or 'open'})"
-                if status == Status.PERIOD_SPECIFIC or len(distinct_windows) > 1
+            if status == Status.CONTESTED:
+                answers.append(
+                    f"This document was issued by {e.issuer} on {e.published_date} [{e.id}]."
+                )
+            question = (
+                messages[1]["content"].split("\n\n", 1)[0]
+                if status == Status.INSUFFICIENT
                 else ""
             )
-            for sentence in split_sentences(_sentence(e)):
-                answers.append(f"{prefix}{sentence.rstrip('.!?')}{dates} [{e.id}].")
+            for sentence in split_sentences(_sentence(e, question)):
+                answers.append(f"{sentence.rstrip('.!?')} [{e.id}].")
+            if (
+                status in {Status.PERIOD_SPECIFIC, Status.OUTDATED}
+                or len(distinct_windows) > 1
+            ):
+                answers.append(
+                    f"This document is valid from {e.valid_from or 'an unknown date'} to {e.valid_to or 'further notice'} [{e.id}]."
+                )
+            if status == Status.OUTDATED:
+                answers.append(f"This may no longer apply [{e.id}].")
+            if status == Status.INSUFFICIENT:
+                answers.append(
+                    f"The requested detail is missing from this evidence [{e.id}]."
+                )
         return " ".join(answers)
 
 

@@ -37,3 +37,7 @@ calibrate:
 .PHONY: status-check
 status-check:
 	LLM_PROVIDER=mock PYTHONPATH=backend uv run --project backend python training/status_check.py
+
+.PHONY: demo-check
+demo-check:
+	STATUS_MODE=rules PYTHONPATH=backend uv run --project backend python training/demo_check.py

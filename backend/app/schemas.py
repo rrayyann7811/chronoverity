@@ -77,6 +77,7 @@ class Conflict(BaseModel):
 
 
 class Claim(BaseModel):
+    kind: Literal["factual", "meta"]
     text: str
     supported: bool
     entailment: float
@@ -117,7 +118,7 @@ class AskResponse(BaseModel):
     set_aside: list[Evidence]
     conflicts: list[Conflict]
     verification: Verification | None
-    trace: Trace | None
+    trace: Trace | None = Field(default=None, exclude_if=lambda value: value is None)
 
 
 class DocumentSummary(BaseModel):

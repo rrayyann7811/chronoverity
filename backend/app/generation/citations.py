@@ -28,17 +28,21 @@ def validate_citations(text: str, count: int) -> str:
     return re.sub(r"[ \t]+([.,!?])", r"\1", clean).strip()
 
 
-def uncited_sentences(text: str, count: int) -> list[str]:
-    """Conservatively flag declarative prose. Attach trailing citations to the claim."""
+def cited_sentences(text: str, count: int) -> list[str]:
+    """Attach trailing citations to their claim before splitting sentences."""
     clean = validate_citations(text, count)
     clean = re.sub(
         r"([.!])\s*((?:\[[\d, ]+\][ \t]*)+)",
         lambda m: " " + m[2].strip() + m[1] + " ",
         clean,
     )
+    return split_sentences(clean)
+
+
+def uncited_sentences(text: str, count: int) -> list[str]:
     return [
         s
-        for s in split_sentences(clean)
+        for s in cited_sentences(text, count)
         if not s.startswith("#")
         and not s.endswith("?")
         and re.search(r"\w", s)
