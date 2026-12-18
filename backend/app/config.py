@@ -38,6 +38,7 @@ class Settings(BaseSettings):
     NLI_MODEL: str = "cross-encoder/nli-deberta-v3-xsmall"
     QA_MODEL: str = "deepset/tinyroberta-squad2"
     STATUS_MODE: Literal["rules", "classifier", "hybrid"] = "hybrid"
+    HF_MODEL_REPO: str = "rrayyann7811/chronoverity-status-classifier"
     STATUS_CLASSIFIER_PATH: str = "./models/status-classifier"
     CLASSIFIER_MIN_CONFIDENCE: float = 0.95
     WEIGHTS_PATH: str = "./backend/app/scoring/weights.json"
