@@ -1,0 +1,335 @@
+.notice[data-highlight="true"] {
+  outline: 3px solid var(--accent);
+  scroll-margin: 24px;
+}
+.analysis h2 {
+  margin: 0;
+  font-size: 25px;
+  letter-spacing: -0.03em;
+}
+.panelHead,
+.exports,
+.legend,
+.outline,
+.factorKey,
+.gauge {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.panelHead {
+  justify-content: space-between;
+}
+.analysis .outline {
+  font-size: 14px;
+  border: 1px solid var(--line);
+  padding: 6px 11px;
+  border-radius: 5px;
+  background: var(--paper);
+}
+.outline svg {
+  width: 16px;
+  height: 16px;
+}
+.legend,
+.analysis small,
+.muted,
+.analysis dt,
+.panelHead label {
+  color: var(--muted);
+}
+.legend {
+  margin: 12px 0 0;
+  font-size: 14px;
+}
+.legend span,
+.factorKey button > span:first-child {
+  display: inline-block;
+  width: 20px;
+  height: 10px;
+  border-radius: 2px;
+}
+.solid {
+  background: var(--ink);
+}
+.striped,
+.factorKey button:nth-child(5) span:first-child {
+  background: repeating-linear-gradient(
+    135deg,
+    var(--muted) 0 1px,
+    transparent 1px 4px
+  );
+  border: 1px solid var(--muted);
+}
+.chart {
+  position: relative;
+}
+.analysis svg {
+  display: block;
+}
+.chart text,
+.scoreRow text,
+.analysis table,
+.stage,
+.equation,
+.factorKey {
+  font: 12px var(--mono);
+}
+.chart text {
+  fill: var(--muted);
+}
+.chart .axisLabel,
+.chart .badgeText {
+  fill: var(--accent);
+  font-weight: 500;
+}
+.chart .docName {
+  font: 600 14px var(--sans);
+  fill: var(--ink);
+}
+.docRow {
+  cursor: pointer;
+}
+.docRow:is(:hover, :focus-visible) > rect:first-child {
+  fill: var(--seal);
+  opacity: 0.08;
+}
+.rowTip,
+.factorKey [role="tooltip"] {
+  background: var(--ink);
+  color: var(--paper);
+  border-radius: 5px;
+  padding: 10px 14px;
+  position: absolute;
+  z-index: 2;
+  pointer-events: none;
+  font: 14px/1.5 var(--sans);
+}
+.rowTip {
+  right: 0;
+  width: min(100%, 410px);
+  transform: translateY(-100%);
+}
+.scroll {
+  overflow: auto;
+}
+.analysis table {
+  border-collapse: collapse;
+  width: 100%;
+  line-height: 1.55;
+}
+.analysis caption {
+  text-align: left;
+  padding: 18px 0;
+}
+.analysis td,
+.analysis th {
+  text-align: left;
+  border-bottom: 1px solid var(--line);
+  padding: 8px;
+}
+.analysis td button {
+  text-align: left;
+  min-width: 130px;
+  color: var(--seal);
+  text-decoration: underline;
+}
+.equation {
+  background: var(--bg);
+  border-left: 3px solid var(--accent);
+  padding: 13px 16px;
+  font-size: 15px;
+  line-height: 1.9;
+}
+.panelHead label {
+  font-size: 14px;
+  cursor: pointer;
+}
+.analysis input {
+  width: auto;
+  accent-color: var(--seal);
+}
+.factorKey {
+  gap: 5px;
+}
+.factorKey button {
+  position: relative;
+  gap: 5px;
+}
+.factorKey button:last-child span:first-child {
+  border-left: 3px solid var(--accent);
+  width: 4px;
+  border-radius: 0;
+}
+.factorKey [role="tooltip"] {
+  display: none;
+  bottom: 100%;
+  width: 145px;
+  left: 0;
+  text-align: left;
+}
+.factorKey button:nth-child(n + 4) [role="tooltip"] {
+  left: auto;
+  right: 0;
+}
+.factorKey button:is(:focus, :hover) [role="tooltip"] {
+  display: block;
+}
+.scoreRow,
+.claim {
+  padding: 19px 0 6px;
+  border-top: 1px solid var(--line);
+  margin-top: 10px;
+}
+.scoreRow svg {
+  margin: 14px 0 4px;
+}
+.scoreRow table {
+  table-layout: fixed;
+}
+.scoreRow td,
+.scoreRow th {
+  text-align: center;
+  border: 0;
+  padding: 2px 0;
+}
+.scoreRow td {
+  font-size: 14px;
+}
+.scoreRow th {
+  color: var(--muted);
+  font-weight: 400;
+}
+.scoreRow td:last-child,
+.scoreRow th:last-child {
+  color: var(--accent);
+  font-weight: 500;
+}
+.muted svg {
+  opacity: 0.68;
+}
+.gauge {
+  flex-wrap: nowrap;
+  margin: 10px 0 15px;
+}
+.gauge svg,
+.stage svg {
+  min-width: 0;
+  flex: 1;
+}
+.sides {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+.sides section {
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  padding: 19px;
+}
+.sides .winner {
+  border: 2px solid var(--seal);
+  background: color-mix(in srgb, var(--seal) 4%, var(--paper));
+}
+.sides small {
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--accent);
+}
+.sides h3 {
+  font: 500 21px/1.25 var(--serif);
+  text-transform: none;
+  letter-spacing: 0;
+  display: block;
+}
+.sides p {
+  margin: 6px 0 10px;
+  font-size: 14px;
+  color: var(--muted);
+}
+.sides blockquote {
+  margin: 18px 0 0;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+  font-size: 18px;
+}
+.finding {
+  font-weight: 500;
+  color: var(--seal);
+  margin: 20px 0 0;
+}
+.stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+  gap: 10px;
+  padding: 14px;
+  background: var(--bg);
+}
+.stats div {
+  display: block;
+  border: none;
+}
+.stats dt {
+  font-size: 14px;
+  margin-bottom: 5px;
+}
+.stats dd {
+  font-size: 17px;
+}
+.claim p {
+  margin: 6px 0;
+}
+.stage {
+  display: grid;
+  grid-template-columns: 11ch minmax(0, 1fr) 13ch;
+  gap: 10px;
+  margin: 12px 0;
+}
+.stage span:last-child {
+  text-align: right;
+}
+.analysis > h3 {
+  margin-top: 26px;
+}
+@media (max-width: 640px) {
+  .sides {
+    grid-template-columns: 1fr;
+  }
+  .analysis h2 {
+    font-size: 21px;
+  }
+  .scoreRow td,
+  .scoreRow th,
+  .stage,
+  .chart text {
+    font-size: 11px;
+  }
+  .stage {
+    gap: 4px;
+    grid-template-columns: 10ch minmax(0, 1fr) 11ch;
+  }
+  .equation {
+    font-size: 12px;
+    padding: 10px;
+  }
+  .factorKey {
+    gap: 0;
+  }
+  .factorKey button {
+    padding: 6px 4px;
+  }
+  .factorKey button > span:first-child {
+    width: 14px;
+  }
+  .analysis .outline {
+    padding: 6px;
+    font-size: 13px;
+  }
+  .stats {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  .stats dd {
+    font-size: 14px;
+  }
+}

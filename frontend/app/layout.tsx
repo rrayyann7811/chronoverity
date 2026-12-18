@@ -1,4 +1,5 @@
 import "./globals.css";
+import "./analysis.css";
 import { Fraunces, IBM_Plex_Sans, IBM_Plex_Mono } from "next/font/google";
 import Shell from "../components/Shell";
 const serif = Fraunces({ subsets: ["latin"], variable: "--serif" });

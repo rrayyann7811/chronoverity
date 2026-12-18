@@ -288,3 +288,19 @@ are reserved for M7b. Knowledge and Evaluation pages are reserved for M8.
 Added frontend CI checks and local mock-provider Playwright coverage.
 Screenshots are in docs/images/m7a/ at 1440 and 390 pixels.
 Lint, type-check, 285 backend tests, 11 Vitest tests, two Playwright tests and the production build passed.
+
+## 2026-12-18 — M7b Ask analysis tabs
+
+Implemented status-based default tabs and shareable tab selection. Added
+a responsive SVG notice timeline with keyboard navigation to evidence,
+a table alternative, weighted score bars, conflict comparisons, claim
+verification and a stage waterfall with full response JSON exports.
+Reused the M7a notice and citation UI. No new chart dependencies or API
+changes. The timeline groups chunks by document and links to the first
+selected chunk, preferring evidence over set-aside entries.
+
+Lint, TypeScript, the production build, 285 backend tests and 21 Vitest
+tests passed. Three Playwright scenarios passed against the mock provider,
+including the two 2023 attendance versions, shared links and the download.
+Desktop screenshots of all seven tabs for both example statuses in both
+themes are in docs/images/m7b/.

@@ -1,4 +1,9 @@
-import { useState, useId } from "react";
+import { useState, useEffect } from "react";
+import { format, Cite, Notice } from "./Notice";
+import { tabs, initialTab, type Tab } from "../lib/analysis";
+import { Timeline } from "./Timeline";
+import { Scores, Conflicts, Verification, Trace } from "./Analysis";
+import type { Meta } from "../lib/types";
 import { ShieldCheck, ShieldAlert, FileText } from "lucide-react";
 import type {
   AnswerStatus,
@@ -15,20 +20,6 @@ export const statuses: AnswerStatus[] = [
   "INSUFFICIENT",
   "UNSUPPORTED",
 ];
-const format = (d: string) =>
-  new Date(d).toLocaleDateString("en-GB", {
-    day: "numeric",
-    month: "short",
-    year: "numeric",
-    timeZone: "UTC",
-  });
-function validity(e: Evidence) {
-  return (
-    (e.valid_from ? format(e.valid_from) : "Start unknown") +
-    " – " +
-    (e.valid_to ? format(e.valid_to) : "Open")
-  );
-}
 export function explanation(s: AnswerStatus, items: Evidence[]) {
   const e = items[0];
   switch (s) {
@@ -75,83 +66,12 @@ export function StatusStamp({
     </div>
   );
 }
-function Snippet({ item: e }: { item: Evidence }) {
-  const lines = e.snippet.replace(/^#{1,6}\s+/gm, "").split("\n");
-  if (lines[0].trim() === e.title) lines.shift();
-  const snippet = lines.join("\n").trim();
-  const i = e.answer_span ? snippet.indexOf(e.answer_span) : -1;
-  return (
-    <span className="snippet">
-      {i < 0 || !e.answer_span ? (
-        snippet
-      ) : (
-        <>
-          {snippet.slice(0, i)}
-          <mark>{e.answer_span}</mark>
-          {snippet.slice(i + e.answer_span.length)}
-        </>
-      )}
-    </span>
-  );
-}
-function Notice({ item: e }: { item: Evidence }) {
-  return (
-    <>
-      <b>{e.title}</b>
-      <span className="byline">
-        {e.issuer}{" "}
-        <span className="badge">{e.source_type.replaceAll("_", " ")}</span>
-      </span>
-      <small>{validity(e)}</small>
-      <Snippet item={e} />
-    </>
-  );
-}
 export function citationParts(answer: string) {
   return answer
     .split(/(\[\s*\d+(?:\s*,\s*\d+)*\s*\])/g)
     .flatMap((part, i): Array<number | string> =>
       i % 2 ? part.slice(1, -1).split(",").map(Number) : part ? [part] : [],
     );
-}
-function Cite({ item }: { item: Evidence }) {
-  const id = useId();
-  const [{ left, above }, setPosition] = useState({ left: 0, above: false });
-  const position = (target: HTMLElement) => {
-    const rect = target.getBoundingClientRect();
-    setPosition({ left: rect.left, above: rect.top > window.innerHeight / 2 });
-  };
-  return (
-    <span
-      className="cite"
-      onMouseEnter={(e) => position(e.currentTarget)}
-      onFocus={(e) => position(e.currentTarget)}
-    >
-      <button
-        aria-label={"Citation " + item.id}
-        aria-describedby={id}
-        onClick={(e) => e.currentTarget.focus()}
-      >
-        [{item.id}]
-      </button>
-      <span
-        className="tip"
-        role="tooltip"
-        id={id}
-        style={{
-          ...(above ? { bottom: "100%", top: "auto" } : {}),
-          left:
-            "clamp(" +
-            (12 - left) +
-            "px, -80px, calc(100vw - " +
-            (left + 12) +
-            "px - min(350px, 92vw)))",
-        }}
-      >
-        <Notice item={item} />
-      </span>
-    </span>
-  );
 }
 // The verifier strips citation markers and adjacent spaces before punctuation.
 function failedRanges(clean: string, claims: Claim[]) {
@@ -270,9 +190,20 @@ const reasons = {
   overridden_by_authority: "A higher-authority source takes precedence",
   overridden_by_recency: "A later notice from the same issuer takes precedence",
 };
-function EvidenceCard({ item: e }: { item: Evidence }) {
+function EvidenceCard({
+  item: e,
+  highlight,
+}: {
+  item: Evidence;
+  highlight: boolean;
+}) {
   return (
-    <article className="notice">
+    <article
+      className="notice"
+      id={"source-" + e.chunk_id}
+      tabIndex={-1}
+      data-highlight={highlight}
+    >
       <div className="folio">
         {e.set_aside_reason ? reasons[e.set_aside_reason] : "[" + e.id + "]"}
         <small>Authority {e.authority.toFixed(2)}</small>
@@ -325,23 +256,31 @@ export function Decision({
     </section>
   );
 }
-const tabs = [
-  "Evidence",
-  "Timeline",
-  "Scores",
-  "Conflicts",
-  "Verification",
-  "Decision",
-  "Trace",
-];
 export function Panels({
   response: r,
-  threshold,
+  meta,
 }: {
   response: AskResponse;
-  threshold?: number;
+  meta?: Meta | null;
 }) {
-  const [tab, select] = useState("Evidence");
+  const [tab, select] = useState<Tab>(() =>
+    initialTab(r.status, window.location.search),
+  );
+  const [highlight, mark] = useState("");
+  useEffect(() => {
+    const url = new URL(window.location.href);
+    url.searchParams.set("tab", tab.toLowerCase());
+    history.replaceState(null, "", url);
+    if (tab === "Evidence" && highlight) {
+      const card = document.getElementById("source-" + highlight);
+      card?.focus({ preventScroll: true });
+      card?.scrollIntoView({ block: "center" });
+    }
+  }, [tab, highlight]);
+  function change(t: Tab, chunk = "") {
+    mark(chunk);
+    select(t);
+  }
   return (
     <>
       <div
@@ -352,7 +291,7 @@ export function Panels({
             e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0;
           if (step) {
             const i = (tabs.indexOf(tab) + step + tabs.length) % tabs.length;
-            select(tabs[i]);
+            change(tabs[i]);
             (e.currentTarget.children[i] as HTMLElement).focus();
           }
         }}
@@ -365,7 +304,7 @@ export function Panels({
             aria-selected={t === tab}
             tabIndex={t === tab ? 0 : -1}
             key={t}
-            onClick={() => select(t)}
+            onClick={() => change(t)}
           >
             {t}
           </button>
@@ -376,19 +315,40 @@ export function Panels({
           <>
             {!r.evidence.length && <p>No evidence selected.</p>}
             {r.evidence.map((e) => (
-              <EvidenceCard key={e.chunk_id} item={e} />
+              <EvidenceCard
+                key={e.chunk_id}
+                item={e}
+                highlight={highlight === e.chunk_id}
+              />
             ))}
-            <details>
+            <details open={r.set_aside.some((e) => e.chunk_id === highlight)}>
               <summary>Set aside ({r.set_aside.length})</summary>
               {r.set_aside.map((e) => (
-                <EvidenceCard key={e.chunk_id} item={e} />
+                <EvidenceCard
+                  key={e.chunk_id}
+                  item={e}
+                  highlight={highlight === e.chunk_id}
+                />
               ))}
             </details>
           </>
         ) : tab === "Decision" ? (
-          <Decision decision={r.status_decision} threshold={threshold} />
+          <Decision
+            decision={r.status_decision}
+            threshold={meta?.thresholds.CLASSIFIER_MIN_CONFIDENCE}
+          />
         ) : (
-          <p>Coming in M7b</p>
+          <>
+            {tab === "Timeline" && (
+              <Timeline response={r} reveal={(id) => change("Evidence", id)} />
+            )}
+            {tab === "Scores" && (
+              <Scores response={r} weights={meta?.weights} />
+            )}
+            {tab === "Conflicts" && <Conflicts response={r} />}
+            {tab === "Verification" && <Verification response={r} />}
+            {tab === "Trace" && <Trace response={r} meta={meta} />}
+          </>
         )}
       </section>
     </>

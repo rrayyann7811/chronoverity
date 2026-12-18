@@ -152,10 +152,7 @@ export default function Ask() {
       {result && (
         <>
           <AnswerCard response={result} />
-          <Panels
-            response={result}
-            threshold={meta?.thresholds.CLASSIFIER_MIN_CONFIDENCE}
-          />
+          <Panels response={result} meta={meta} />
         </>
       )}
       <details key={String(active)} open={!active} className="examples">

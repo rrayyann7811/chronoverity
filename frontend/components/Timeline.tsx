@@ -1,0 +1,337 @@
+import { useEffect, useId, useRef, useState } from "react";
+import { ChartGantt, Table2 } from "lucide-react";
+import type { AskResponse, Evidence } from "../lib/types";
+import {
+  timelineDomain,
+  timelineScale,
+  ticks,
+  rangeBand,
+} from "../lib/analysis";
+import { format, validity } from "./Notice";
+
+function reason(e: Evidence) {
+  return (
+    e.set_aside_reason?.replaceAll("_", " ") ??
+    (e.validity_state === "valid" && !e.valid_to
+      ? "in force"
+      : e.validity_state)
+  );
+}
+function details(e: Evidence) {
+  return [
+    e.title,
+    e.issuer,
+    e.source_type.replaceAll("_", " "),
+    validity(e),
+    reason(e),
+    "Published " + format(e.published_date),
+  ].join(" · ");
+}
+function shorten(s: string, n: number) {
+  return s.length > n ? s.slice(0, n - 1) + "…" : s;
+}
+
+export function Timeline({
+  response: r,
+  reveal,
+}: {
+  response: AskResponse;
+  reveal: (id: string) => void;
+}) {
+  const [table, toggle] = useState(false);
+  const [hover, show] = useState<number | null>(null);
+  const [width, resize] = useState(840);
+  const container = useRef<HTMLDivElement>(null);
+  const hatch = useId();
+  useEffect(() => {
+    const observer = new ResizeObserver(([entry]) =>
+      resize(Math.floor(entry.contentRect.width)),
+    );
+    observer.observe(container.current!);
+    return () => observer.disconnect();
+  }, []);
+  const docs = [...r.evidence, ...r.set_aside].filter(
+    (e, i, all) => all.findIndex((other) => other.doc_id === e.doc_id) === i,
+  );
+  const scope = r.temporal_scope;
+  const domain = timelineDomain(docs, scope);
+  const small = width < 650;
+  const left = small ? 10 : 242,
+    right = width - 12;
+  const rowHeight = small ? 100 : 74;
+  const height = 82 + rowHeight * docs.length;
+  const x = timelineScale(domain, left, right);
+  const ref = x(scope.reference_date);
+  const band = rangeBand(scope, x);
+  const reference = "as of " + format(scope.reference_date);
+  const label = band?.label ?? reference;
+  const focusX = band ? band.left + band.width / 2 : ref;
+  const labelX = Math.max(left + 65, Math.min(focusX, right - 65));
+  return (
+    <section className="notice analysis">
+      <div className="panelHead">
+        <h2>Notice timeline</h2>
+        <button
+          className="outline"
+          onClick={() => {
+            toggle(!table);
+            show(null);
+          }}
+        >
+          {table ? <ChartGantt /> : <Table2 />}
+          {table ? "View as timeline" : "View as table"}
+        </button>
+      </div>
+      <div ref={container} className="chart">
+        {!docs.length ? (
+          <p>No dated notices available.</p>
+        ) : table ? (
+          <div className="scroll">
+            <table>
+              <caption>
+                {label}
+                {band && " · " + reference}
+              </caption>
+              <thead>
+                <tr>
+                  {[
+                    "Document",
+                    "Issuer",
+                    "Source",
+                    "Published",
+                    "Validity",
+                    "State",
+                  ].map((t) => (
+                    <th key={t}>{t}</th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {docs.map((e) => (
+                  <tr key={e.doc_id}>
+                    <td>
+                      <button onClick={() => reveal(e.chunk_id)}>
+                        {e.id > 0 && "[" + e.id + "] "}
+                        {e.title}
+                      </button>
+                    </td>
+                    <td>{e.issuer}</td>
+                    <td>{e.source_type.replaceAll("_", " ")}</td>
+                    <td>{format(e.published_date)}</td>
+                    <td>{validity(e)}</td>
+                    <td>{reason(e)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        ) : (
+          <>
+            <div className="legend">
+              <span className="solid" />
+              Evidence <span className="striped" />
+              Set aside
+            </div>
+            <svg
+              role="img"
+              aria-label={
+                docs.length +
+                " notices " +
+                label +
+                ". " +
+                docs.map((e) => e.title + " " + reason(e)).join(". ")
+              }
+              width="100%"
+              height={height}
+              viewBox={"0 0 " + width + " " + height}
+            >
+              <defs>
+                <pattern
+                  id={hatch}
+                  width="6"
+                  height="6"
+                  patternUnits="userSpaceOnUse"
+                >
+                  <path
+                    d="M-1 1L1 -1 M0 6L6 0 M5 7L7 5"
+                    stroke="var(--muted)"
+                    strokeWidth="1.4"
+                  />
+                </pattern>
+              </defs>
+              {ticks(domain, right - left).map((t) => (
+                <g key={t.date}>
+                  <line
+                    x1={x(t.date)}
+                    x2={x(t.date)}
+                    y1={56}
+                    y2={height}
+                    stroke="var(--line)"
+                    strokeDasharray="2 4"
+                  />
+                  <text
+                    x={Math.min(right - 16, Math.max(left + 16, x(t.date)))}
+                    y={51}
+                    textAnchor="middle"
+                  >
+                    {t.label}
+                  </text>
+                </g>
+              ))}
+              {band && (
+                <rect
+                  data-testid="range-band"
+                  x={band.left}
+                  y={29}
+                  width={band.width}
+                  height={height - 29}
+                  fill="var(--accent)"
+                  opacity=".13"
+                  stroke="var(--accent)"
+                />
+              )}
+              {docs.map((e, i) => {
+                const y = 74 + i * rowHeight;
+                const cy = y + (small ? 56 : 26);
+                const a = x(e.valid_from ?? e.published_date),
+                  b = x(e.valid_to);
+                const aside = !!e.set_aside_reason;
+                const end = reason(e);
+                const endWidth = end.length * 7 + 8;
+                const badge = e.id > 0 ? "[" + e.id + "]" : "";
+                return (
+                  <g
+                    key={e.doc_id}
+                    className="docRow"
+                    role="button"
+                    tabIndex={0}
+                    aria-label={details(e)}
+                    data-doc={e.doc_id}
+                    data-state={e.validity_state}
+                    onClick={() => reveal(e.chunk_id)}
+                    onKeyDown={(ev) => {
+                      if (ev.key === "Escape") show(null);
+                      if (ev.key === "Enter" || ev.key === " ") {
+                        ev.preventDefault();
+                        reveal(e.chunk_id);
+                      }
+                    }}
+                    onMouseEnter={() => show(i)}
+                    onMouseLeave={() => show(null)}
+                    onFocus={() => show(i)}
+                    onBlur={() => show(null)}
+                  >
+                    <rect
+                      x={0}
+                      y={y - 8}
+                      width={width}
+                      height={rowHeight}
+                      fill="transparent"
+                    />
+                    <line
+                      x2={width}
+                      y1={y - 8}
+                      y2={y - 8}
+                      stroke="var(--line)"
+                    />
+                    <text className="docName" x={1} y={y + 12}>
+                      {shorten(e.title, small ? Math.floor(width / 8) : 29)}
+                    </text>
+                    <text x={1} y={y + 30}>
+                      {shorten(e.issuer, small ? Math.floor(width / 7) : 30)}
+                    </text>
+                    {e.valid_from ? (
+                      <rect
+                        x={a}
+                        y={cy - 10}
+                        width={Math.max(2, b - a)}
+                        height={20}
+                        rx="2"
+                        stroke={aside ? "var(--muted)" : "var(--ink)"}
+                        fill={aside ? "url(#" + hatch + ")" : "var(--ink)"}
+                      />
+                    ) : (
+                      <>
+                        <line
+                          x1={a}
+                          x2={b}
+                          y1={cy}
+                          y2={cy}
+                          stroke="var(--muted)"
+                          strokeWidth="2"
+                          strokeDasharray="2 4"
+                        />
+                        <circle cx={a} cy={cy} r="5" fill="var(--ink)" />
+                      </>
+                    )}
+                    {badge && (
+                      <g
+                        transform={
+                          "translate(" +
+                          Math.min(a + (e.valid_from ? 3 : 8), right - 27) +
+                          "," +
+                          cy +
+                          ")"
+                        }
+                      >
+                        <rect
+                          width={25}
+                          y={-8}
+                          height={16}
+                          rx="2"
+                          fill="var(--paper)"
+                        />
+                        <text
+                          x={12.5}
+                          y={4}
+                          textAnchor="middle"
+                          className="badgeText"
+                        >
+                          {badge}
+                        </text>
+                      </g>
+                    )}
+                    <text
+                      x={Math.max(left + endWidth, Math.min(right, b))}
+                      y={cy + 26}
+                      textAnchor="end"
+                    >
+                      {end}
+                    </text>
+                  </g>
+                );
+              })}
+              {!band && (
+                <g data-testid="as-of" pointerEvents="none">
+                  <circle cx={ref} cy={60} r={3.5} fill="var(--accent)" />
+                  <line
+                    x1={ref}
+                    x2={ref}
+                    y1={60}
+                    y2={height}
+                    stroke="var(--accent)"
+                    strokeWidth="2"
+                    strokeDasharray="5 3"
+                  />
+                </g>
+              )}
+              <text x={labelX} y={19} textAnchor="middle" className="axisLabel">
+                {shorten(label, Math.floor((right - left) / 8))}
+              </text>
+            </svg>
+            {hover !== null && (
+              <div
+                role="tooltip"
+                className="rowTip"
+                style={{ top: 90 + hover * rowHeight }}
+              >
+                {details(docs[hover])}
+              </div>
+            )}
+            <small>Select a notice to read its evidence.</small>
+          </>
+        )}
+      </div>
+    </section>
+  );
+}
