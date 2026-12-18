@@ -477,7 +477,7 @@ RERANKER_MODEL=cross-encoder/ms-marco-MiniLM-L-6-v2
 RERANKER_ENABLED=true
 NLI_MODEL=cross-encoder/nli-deberta-v3-xsmall
 QA_MODEL=deepset/tinyroberta-squad2
-STATUS_MODE=rules                    # rules | classifier | hybrid
+STATUS_MODE=hybrid                    # rules | classifier | hybrid
 STATUS_CLASSIFIER_PATH=./models/status-classifier
 CLASSIFIER_MIN_CONFIDENCE=0.95
 WEIGHTS_PATH=./backend/app/scoring/weights.json
@@ -515,7 +515,7 @@ CORS_ORIGINS=http://localhost:3000
 - Must run unchanged on Google Colab (free T4).
 
 ### 10.3 Hybrid status decision (`status/decide.py`)
-- Default to rules. Recommend hybrid only if its macro-F1 on status validation exceeds full-rules by at least 0.02. Ties favor rules for simplicity and latency.
+- Use rules as the baseline. Default to hybrid (v2 at 0.95) only if its macro-F1 on status validation exceeds full-rules by at least 0.02. Ties favor rules for simplicity and latency.
 - `rules`: §8.6 only.
 - `classifier`: classifier argmax.
 - `hybrid`: `UNSUPPORTED` from rules is final; otherwise use the classifier if its confidence

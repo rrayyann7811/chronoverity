@@ -252,3 +252,22 @@ The trained status-classifier.zip was absent from Downloads. The existing
 v1 installation and earlier result files are unchanged. Installation,
 parity, validation, both evaluations and the final mode decision are
 pending a verified v2 export. No LLM quota was used.
+
+## 2026-12-18 — M6.2 evaluation completed
+
+Verified 1,267 validation and 366 test examples in today's archive before
+installing v2 and retaining v1 locally. Held-out organisation macro-F1 was
+0.9248 and in-domain test macro-F1 was 0.9935. MPS fp16 and fp32 agreed
+on all 366 predictions and matched training accuracy (364/366).
+
+On 36 validation questions hybrid scored 0.915079 macro-F1 against 0.864935
+for rules. The gain exceeded 0.02. Selected hybrid at 0.95 before testing.
+Both evaluations reproduced the same seven status scores and probes.
+Hybrid got 38/48 correct, rules 36, v2 alone 32 and v1 alone 22.
+Correct changes remained rare for identical values (0/185) and missing
+values (1/63). Low-authority contradictions yielded CURRENT in 66/72.
+
+The single LLM run completed with 16 cache misses and 99 requests available.
+Expected terms appeared in 33/40 answers with targets. Citation validity
+was 94.69%, mean support 87.21% and fallback use 3/39. No results missing.
+Lint and all 283 tests passed. No test-driven changes.

@@ -1,8 +1,10 @@
 {
   "device": "mps",
-  "examples": 600,
+  "examples": 366,
   "agreement": 1,
   "precision": "fp16",
-  "accuracy": 1,
-  "training_accuracy": 1.0
+  "accuracy": 0.994535519125683,
+  "fp32_accuracy": 0.994535519125683,
+  "fp16_accuracy": 0.994535519125683,
+  "training_accuracy": 0.994535519125683
 }

@@ -1,5 +1,6 @@
 {
   "questions": 48,
+  "status_mode": "hybrid",
   "threshold": 0.95,
   "labels": [
     "CURRENT",
@@ -82,7 +83,7 @@
       "abstention_precision": 1.0,
       "abstention_recall": 0.5,
       "errors": 32,
-      "mean_latency_ms": 83.05726737368484
+      "mean_latency_ms": 80.74778293727529
     },
     "+temporal": {
       "accuracy": 0.625,
@@ -156,7 +157,7 @@
       "abstention_precision": 1.0,
       "abstention_recall": 0.5,
       "errors": 18,
-      "mean_latency_ms": 83.34162591806187
+      "mean_latency_ms": 81.03997651899893
     },
     "+authority+conflict": {
       "accuracy": 0.6666666666666666,
@@ -230,7 +231,7 @@
       "abstention_precision": 0.6666666666666666,
       "abstention_recall": 0.5,
       "errors": 16,
-      "mean_latency_ms": 287.605425310782
+      "mean_latency_ms": 282.1495095395221
     },
     "full-rules": {
       "accuracy": 0.75,
@@ -304,9 +305,9 @@
       "abstention_precision": 0.7,
       "abstention_recall": 0.875,
       "errors": 12,
-      "mean_latency_ms": 280.0630026243501
+      "mean_latency_ms": 282.46743824941706
     },
-    "classifier-only": {
+    "classifier-v1-only": {
       "accuracy": 0.4583333333333333,
       "accuracy_ci": [
         0.3125,
@@ -378,26 +379,100 @@
       "abstention_precision": 0.5333333333333333,
       "abstention_recall": 1.0,
       "errors": 26,
-      "mean_latency_ms": 385.33567704325833
+      "mean_latency_ms": 388.53613974849094
     },
-    "full-hybrid": {
-      "accuracy": 0.75,
+    "classifier-only": {
+      "accuracy": 0.6666666666666666,
       "accuracy_ci": [
-        0.625,
-        0.8541666666666666
+        0.5208333333333334,
+        0.7916666666666666
       ],
-      "macro_f1": 0.7428571428571429,
+      "macro_f1": 0.6617958294428883,
       "macro_f1_ci": [
-        0.6188320802005013,
-        0.843956608005521
+        0.49218161396722604,
+        0.7843595756095756
       ],
       "per_class_f1": {
-        "CURRENT": 0.6,
+        "CURRENT": 0.5714285714285714,
+        "OUTDATED": 0.6666666666666666,
+        "PERIOD_SPECIFIC": 0.7777777777777778,
+        "CONTESTED": 0.6666666666666666,
+        "INSUFFICIENT": 0.5882352941176471,
+        "UNSUPPORTED": 0.7
+      },
+      "confusion_matrix": [
+        [
+          4,
+          0,
+          0,
+          0,
+          2,
+          2
+        ],
+        [
+          0,
+          4,
+          1,
+          2,
+          1,
+          0
+        ],
+        [
+          1,
+          0,
+          7,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          5,
+          0,
+          3
+        ],
+        [
+          1,
+          0,
+          2,
+          0,
+          5,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          1,
+          7
+        ]
+      ],
+      "abstention_precision": 0.6190476190476191,
+      "abstention_recall": 0.8125,
+      "errors": 16,
+      "mean_latency_ms": 385.39414672717004
+    },
+    "full-hybrid": {
+      "accuracy": 0.7916666666666666,
+      "accuracy_ci": [
+        0.6666666666666666,
+        0.8958333333333334
+      ],
+      "macro_f1": 0.7938719347388078,
+      "macro_f1_ci": [
+        0.6625789230642677,
+        0.893331608005521
+      ],
+      "per_class_f1": {
+        "CURRENT": 0.631578947368421,
         "OUTDATED": 0.8571428571428571,
         "PERIOD_SPECIFIC": 1.0,
-        "CONTESTED": 0.4,
-        "INSUFFICIENT": 0.6,
-        "UNSUPPORTED": 1.0
+        "CONTESTED": 0.6666666666666666,
+        "INSUFFICIENT": 0.6666666666666666,
+        "UNSUPPORTED": 0.9411764705882353
       },
       "confusion_matrix": [
         [
@@ -425,12 +500,12 @@
           0
         ],
         [
-          3,
-          0,
-          0,
           2,
-          3,
-          0
+          0,
+          0,
+          4,
+          1,
+          1
         ],
         [
           2,
@@ -449,47 +524,37 @@
           8
         ]
       ],
-      "abstention_precision": 0.7,
+      "abstention_precision": 0.7368421052631579,
       "abstention_recall": 0.875,
-      "errors": 12,
-      "mean_latency_ms": 385.3697038982015
+      "errors": 10,
+      "mean_latency_ms": 385.43564401940483
     }
   },
   "probes": {
-    "CONTESTED": {
-      "total": 100,
+    "identical_values": {
+      "total": 185,
+      "correct": 1,
       "correct_changes": 0
     },
-    "CURRENT": {
-      "total": 100,
-      "correct_changes": 100
+    "value_removed": {
+      "total": 63,
+      "correct": 19,
+      "correct_changes": 1
+    },
+    "low_authority": {
+      "total": 72,
+      "correct": 66,
+      "correct_changes": 0
     }
   },
-  "generation_note": "The single live run began with 73 remaining requests. Groq disconnected after 25 successful completions. Status latencies are from the original no-LLM run. Offline replay of cached answers only. **Partial generation metrics.** Excluded 16 incomplete questions (q025, q026, q027, q028, q029, q030, q031, q032, q033, q034, q035, q036, q037, q038, q039, q040). Status metrics cover all questions. Only CURRENT, OUTDATED and PERIOD_SPECIFIC targets were recovered. These rates cannot represent CONTESTED or INSUFFICIENT.",
-  "generation_missing_ids": [
-    "q025",
-    "q026",
-    "q027",
-    "q028",
-    "q029",
-    "q030",
-    "q031",
-    "q032",
-    "q033",
-    "q034",
-    "q035",
-    "q036",
-    "q037",
-    "q038",
-    "q039",
-    "q040"
-  ],
+  "generation_note": "16 uncached requests require a budget of 24. Preflight x-ratelimit-remaining-requests = 99.",
+  "generation_missing_ids": [],
   "generation": {
-    "answered": 24,
-    "targets": 24,
-    "answer_contains_accuracy": 0.9166666666666666,
-    "citation_validity": 0.9384615384615385,
-    "mean_support_rate": 0.8638888888888889,
-    "fallback_rate": 0.041666666666666664
+    "answered": 39,
+    "targets": 40,
+    "answer_contains_accuracy": 0.825,
+    "citation_validity": 0.9469026548672567,
+    "mean_support_rate": 0.872079772079772,
+    "fallback_rate": 0.07692307692307693
   }
 }

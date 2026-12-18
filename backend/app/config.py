@@ -37,7 +37,7 @@ class Settings(BaseSettings):
     RERANKER_ENABLED: bool = True
     NLI_MODEL: str = "cross-encoder/nli-deberta-v3-xsmall"
     QA_MODEL: str = "deepset/tinyroberta-squad2"
-    STATUS_MODE: Literal["rules", "classifier", "hybrid"] = "rules"
+    STATUS_MODE: Literal["rules", "classifier", "hybrid"] = "hybrid"
     STATUS_CLASSIFIER_PATH: str = "./models/status-classifier"
     CLASSIFIER_MIN_CONFIDENCE: float = 0.95
     WEIGHTS_PATH: str = "./backend/app/scoring/weights.json"
