@@ -103,6 +103,14 @@ def build_classifier_input(
         return len(text.split()) < 380 and token_count(text) <= 512
 
     text = render(40)
+    if legacy:
+        # Reproduce v1's five-word trimming order for the comparison row.
+        while not fits(text):
+            context = max((p[1] for p in passages), key=len, default=[])
+            if not context:
+                break
+            del context[-5:]
+            text = render(40)
     if fits(text):
         return text
     text = render(0)

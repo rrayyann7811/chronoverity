@@ -183,3 +183,53 @@ def test_resume_counts_only_misses(monkeypatch: pytest.MonkeyPatch) -> None:
 def test_complete_cache_skips_preflight_http(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(httpx, "Client", Mock(side_effect=AssertionError))
     assert preflight(0)[0] is None
+
+
+def test_version_comparison(monkeypatch: pytest.MonkeyPatch) -> None:
+    from training import evaluate
+
+    from app.schemas import AnswerStatus as S
+    from app.status import features
+    from tests.test_status import source
+
+    monkeypatch.setattr(features, "token_count", lambda text: len(text.split()))
+    monkeypatch.setattr(
+        evaluate,
+        "get_retriever",
+        Mock(
+            return_value=Mock(
+                retrieve=lambda q, s, t: t.update(partition=0, temporal_score=0) or []
+            )
+        ),
+    )
+    monkeypatch.setattr(evaluate, "score", Mock(return_value=([source()], [], [], {})))
+    monkeypatch.setattr(
+        evaluate, "get_qa", Mock(return_value=Mock(answer=Mock(return_value=[])))
+    )
+    v1, v2 = Mock(), Mock()
+    v1.predict.return_value = (S.CONTESTED, {"CONTESTED": 0.99})
+    v2.predict.return_value = (S.CURRENT, {"CURRENT": 1.0})
+    result = evaluate.evaluate_row(
+        {
+            "id": "toy",
+            "question": "Fee?",
+            "as_of": "2026-12-15",
+            "expected_status": "CURRENT",
+        },
+        v2,
+        v1,
+    )
+    assert "rel=" not in v1.predict.call_args.args[0]
+    assert "rel=" in v2.predict.call_args.args[0]
+    assert result["statuses"]["classifier-v1-only"] == S.CONTESTED
+    assert (
+        result["statuses"]["classifier-only"]
+        == result["statuses"]["full-hybrid"]
+        == S.CURRENT
+    )
+    assert (
+        set(evaluate.MODES)
+        == set(result["times"])
+        == set(result["docs"])
+        == set(result["statuses"])
+    )

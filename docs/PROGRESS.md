@@ -239,3 +239,16 @@ What is the standard fee for rehabilitation session? | implicit_now range=open..
 [5] state=expired source=official_policy A=0.90 valid=2019-07-01..2023-06-30 rel=low ans=low | Please note the standard fee of 1900 rupees for physiotherapy. Neelvan Community Hospital, Pune For each physiotherapy request, the advance notice period is fixed at 10 hours. The processing time for physiotherapy is 6 days.
 [6] state=expired source=official_policy A=0.90 valid=2021-07-01..2024-06-30 rel=very low ans=very low | For patient transport, the standard fee comes to Rs. 2550. Neelvan Community Hospital, Pune For patient transport, the cancellation charge comes to Rs. 2900. We set the patient transport security deposit at 2700 rupees. Under
 ```
+
+## 2026-12-18 — M6.2 evaluation harness prepared, v2 export pending
+
+Added a classifier-v1-only comparison using the original v1 text format
+and context trimming on the same evidence as v2. The parity command
+preserves the v1 training metrics and records the v2 training metrics
+separately, with local accuracy for both precisions. make lint passed
+and make test passed all 283 tests, including the fake-model comparison.
+
+The trained status-classifier.zip was absent from Downloads. The existing
+v1 installation and earlier result files are unchanged. Installation,
+parity, validation, both evaluations and the final mode decision are
+pending a verified v2 export. No LLM quota was used.

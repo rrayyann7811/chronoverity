@@ -1,4 +1,4 @@
-"""Frozen six-way handwritten test evaluation (§10.5)."""
+"""Frozen seven-way handwritten test evaluation (§10.5)."""
 
 import argparse
 import json
@@ -12,6 +12,7 @@ from typing import Any
 from app.config import ROOT, get_settings
 from app.conflict.detector import detect
 from app.conflict.nli import get_nli
+from app.device import resolve_device
 from app.features.answerability import get_qa
 from app.features.authority import authority
 from app.retrieval.candidate import Candidate
@@ -20,7 +21,7 @@ from app.retrieval.retriever import get_retriever
 from app.schemas import AnswerStatus as Status
 from app.schemas import TemporalScope
 from app.scoring.scorer import as_evidence, load_weights, preliminary, score
-from app.status.classifier import StatusClassifier, get_classifier
+from app.status.classifier import StatusClassifier, cached, get_classifier
 from app.status.decide import combine
 from app.status.features import build_classifier_input
 from app.status.rules import apply_status, expired_sources
@@ -37,6 +38,7 @@ MODES = (
     "+temporal",
     "+authority+conflict",
     "full-rules",
+    "classifier-v1-only",
     "classifier-only",
     "full-hybrid",
 )
@@ -87,7 +89,7 @@ def baseline(
     return status, [e.doc_id for e in selected[:3]]
 
 
-def evaluate_row(row: Row, model: StatusClassifier) -> Row:
+def evaluate_row(row: Row, model: StatusClassifier, v1: StatusClassifier) -> Row:
     """§10.5. Attribute shared retrieval and scoring time to each configuration once."""
     start = perf_counter()
     q = row["question"]
@@ -111,6 +113,9 @@ def evaluate_row(row: Row, model: StatusClassifier) -> Row:
     rule, _, _ = apply_status(scope, e, a, c)
     times["full-rules"] = full + (perf_counter() - start) * 1000
     start = perf_counter()
+    previous = v1.predict(build_classifier_input(q, scope, e, a, c, legacy=True))
+    times["classifier-v1-only"] = full + (perf_counter() - start) * 1000
+    start = perf_counter()
     prediction = model.predict(build_classifier_input(q, scope, e, a, c))
     infer = (perf_counter() - start) * 1000
     times["classifier-only"] = full + infer
@@ -122,6 +127,7 @@ def evaluate_row(row: Row, model: StatusClassifier) -> Row:
     statuses.update(
         {
             "full-rules": rule.status,
+            "classifier-v1-only": previous[0],
             "classifier-only": prediction[0],
             "full-hybrid": hybrid.status,
         }
@@ -136,6 +142,7 @@ def evaluate_row(row: Row, model: StatusClassifier) -> Row:
         "statuses": statuses,
         "docs": docs,
         "probabilities": prediction[1],
+        "v1_probabilities": previous[1],
         "times": times,
     }
     result["request"] = (
@@ -160,12 +167,16 @@ def errors(rows: list[Row]) -> str:
         if not failed:
             continue
         probs = " / ".join(f"{row['probabilities'][label]:.6f}" for label in LABELS)
+        probs_v1 = " / ".join(
+            f"{row['v1_probabilities'][label]:.6f}" for label in LABELS
+        )
         lines.extend(
             [
                 f"## {row['id']} — {row['question']}",
                 "",
                 f"Expected {row['expected']}. Rules {s['full-rules'].value}. Classifier {s['classifier-only'].value}.",
-                f"Probabilities {probs}",
+                f"V2 probabilities {probs}",
+                f"V1 {s['classifier-v1-only'].value}. Probabilities {probs_v1}",
                 "",
                 "| Configuration | Prediction | Top document IDs |",
                 "|---|---|---|",
@@ -182,6 +193,8 @@ def errors(rows: list[Row]) -> str:
 def markdown(report: Row) -> str:
     lines = [
         "# Handwritten evaluation",
+        "",
+        "Classifier-only and full-hybrid use v2. Classifier-v1-only uses the archived text-only model.",
         "",
         f"{report['questions']} questions. Hybrid threshold {report['threshold']:.2f}. Intervals use 1,000 bootstrap resamples with seed 42.",
         "",
@@ -277,16 +290,18 @@ def main() -> None:
     logging.basicConfig(level=logging.INFO)
     model = get_classifier()
     if not model:
-        raise SystemExit(
-            "Install the trained classifier before evaluating all six modes."
-        )
+        raise SystemExit("Install classifier v2 before evaluating all seven modes.")
+    path = ROOT / "models/status-classifier-v1"
+    if not (path / "config.json").exists():
+        raise SystemExit("Missing comparison model in models/status-classifier-v1")
+    v1 = cached(path, resolve_device(get_settings().DEVICE))
     get_retriever()
     get_qa()
     get_nli()
     get_reranker()
     rows = []
     for line in (ROOT / "data/eval/handwritten.jsonl").read_text().splitlines():
-        rows.append(evaluate_row(json.loads(line), model))
+        rows.append(evaluate_row(json.loads(line), model, v1))
     requested = args.llm or args.cache_only
     note = fill_generation(rows, args.llm) if requested else "Disabled by default."
     logging.getLogger(__name__).info("%s", note)
@@ -300,6 +315,7 @@ def main() -> None:
         configs[name] = m
     report = {
         "questions": len(rows),
+        "status_mode": get_settings().STATUS_MODE,
         "threshold": get_settings().CLASSIFIER_MIN_CONFIDENCE,
         "labels": LABELS,
         "configurations": configs,

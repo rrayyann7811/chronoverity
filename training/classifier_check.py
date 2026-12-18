@@ -18,7 +18,7 @@ def main() -> None:
     cfg = get_settings()
     path = ROOT / cfg.STATUS_CLASSIFIER_PATH
     device = resolve_device(cfg.DEVICE)
-    target = ROOT / "results/classifier_training_metrics.json"
+    target = ROOT / "results/classifier_v2_training_metrics.json"
     shutil.copyfile(path / "metrics.json", target)
     expected = json.loads(target.read_text())["test"]["accuracy"]
     rows = [
@@ -33,6 +33,7 @@ def main() -> None:
 
     baseline = predict(False)
     selected = baseline
+    trial = None
     agreement = 0.0
     if device == "mps":
         gc.collect()
@@ -54,6 +55,12 @@ def main() -> None:
         "agreement": agreement if device == "mps" else None,
         "precision": "fp16" if selected is not baseline else "fp32",
         "accuracy": accuracy,
+        "fp32_accuracy": mean(
+            x == r["label"] for x, r in zip(baseline, rows, strict=True)
+        ),
+        "fp16_accuracy": mean(x == r["label"] for x, r in zip(trial, rows, strict=True))
+        if trial
+        else None,
         "training_accuracy": expected,
     }
     (ROOT / "results/classifier_parity.json").write_text(
