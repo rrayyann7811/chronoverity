@@ -53,10 +53,28 @@ def ask(request: AskRequest) -> AskResponse:
 EVAL_PATH = ROOT / "results/eval_latest.json"
 
 
-@router.get("/eval/latest")
-def latest_evaluation() -> dict[str, Any]:
+REPORTS = frozenset(
+    {
+        "eval_latest",
+        "hybrid_tuning",
+        "classifier_training_metrics",
+        "classifier_v2_training_metrics",
+        "retrieval_check",
+        "calibration",
+        "probe_comparison",
+    }
+)
+
+
+@router.get("/eval/{name}")
+def evaluation(name: str) -> dict[str, Any]:
+    if name == "latest":
+        name = "eval_latest"
+    if name not in REPORTS:
+        raise HTTPException(404, detail="Unknown evaluation report")
+    path = EVAL_PATH if name == "eval_latest" else EVAL_PATH.with_name(f"{name}.json")
     try:
-        return json.loads(EVAL_PATH.read_text(encoding="utf-8"))
+        return json.loads(path.read_text(encoding="utf-8"))
     except FileNotFoundError as exc:
         raise HTTPException(404, detail="No evaluation report available") from exc
 

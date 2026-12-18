@@ -1,0 +1,90 @@
+.headline {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  margin: 25px 0;
+  gap: 14px;
+}
+.headline > div {
+  background: var(--paper);
+  padding: 22px 28px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  font-weight: 500;
+}
+.headline > div:last-child {
+  background: var(--seal);
+  color: var(--paper);
+}
+.headline strong {
+  display: block;
+  font: 500 clamp(32px, 6vw, 62px) var(--serif);
+  letter-spacing: -0.04em;
+}
+.dashboard .notice {
+  margin: 20px 0;
+}
+.dashboard .analysis p {
+  color: var(--muted);
+  max-width: 78ch;
+}
+.dataScroll {
+  overflow: auto;
+  margin: 16px 0;
+}
+.dashboard .analysis td,
+.dashboard .analysis th {
+  padding: 10px 7px;
+  text-align: right;
+}
+.dashboard .analysis th:first-child {
+  text-align: left;
+}
+.dashboard thead {
+  background: var(--bg);
+  color: var(--muted);
+}
+.dashboard .analysis .matrix td,
+.dashboard .analysis .matrix th:not(:first-child) {
+  text-align: center;
+}
+.dashboard .matrix {
+  border-spacing: 4px;
+  border-collapse: separate;
+}
+.dashboard .matrix td {
+  font-size: 15px;
+}
+.dashboard .estimate {
+  color: var(--seal);
+  min-width: 173px;
+  text-align: center;
+}
+.dashboard .estimate svg {
+  padding: 0 6px;
+}
+.dashboard .tuning {
+  display: block;
+  min-width: 560px;
+  width: 100%;
+  font: 12px var(--mono);
+}
+.dashboard .analysis .finding {
+  border-left: 3px solid var(--accent);
+  padding: 8px 16px;
+  color: var(--ink);
+}
+.dashboard .analysis table {
+  min-width: 480px;
+}
+.dashboard .analysis .matrix {
+  min-width: 710px;
+}
+@media (max-width: 600px) {
+  .headline {
+    gap: 8px;
+  }
+  .headline > div {
+    padding: 12px;
+    font-size: 14px;
+  }
+}

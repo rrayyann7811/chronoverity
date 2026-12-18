@@ -39,7 +39,11 @@ def collect(path: Path) -> tuple[list[str], list[StatusDecision], list[Predictio
 
 
 def tune(
-    expected: list[str], rules: list[StatusDecision], preds: list[Prediction]
+    expected: list[str],
+    rules: list[StatusDecision],
+    preds: list[Prediction],
+    *,
+    summary: dict[str, object] | None = None,
 ) -> str:
     """§10.3. Prefer the higher threshold when validation macro-F1 ties."""
 
@@ -80,6 +84,14 @@ def tune(
         )
     best = max(grid, key=lambda t: (grid[t], t))
     mode = "hybrid" if grid[best] - baseline >= 0.02 - 1e-12 else "rules"
+    if summary is not None:
+        summary.update(
+            questions=len(expected),
+            rules=baseline,
+            mode=mode,
+            threshold=best,
+            grid=grid,
+        )
     lines.extend(
         [
             "",
@@ -97,7 +109,12 @@ def main() -> None:
     logging.basicConfig(level=logging.INFO)
     with measure_mps():
         data = collect(ROOT / "data/eval/status_val.jsonl")
-    report = tune(*data)
+    summary: dict[str, object] = {}
+    report = tune(*data, summary=summary)
+    if summary:
+        (ROOT / "results/hybrid_tuning.json").write_text(
+            json.dumps(summary, indent=2) + "\n"
+        )
     (ROOT / "results/hybrid_tuning.md").write_text(report + "\n")
     if not data[2]:
         raise SystemExit(

@@ -592,5 +592,9 @@
         "correct_changes": 0
       }
     }
+  },
+  "bootstrap": {
+    "resamples": 1000,
+    "confidence": 0.95
   }
 }

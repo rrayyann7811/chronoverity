@@ -196,6 +196,39 @@ def similarity(
     return threshold
 
 
+def diagnostics(lines: list[str]) -> dict[str, list[dict[str, object]]]:
+    """Preserve the published §8.1 validation tables alongside the fitted coefficients."""
+    metrics: list[dict[str, object]] = []
+    pairs: list[dict[str, object]] = []
+    for line in lines:
+        if not line.startswith("| ") or line.startswith(("| Setting ", "| Source ")):
+            continue
+        cells = [value.strip() for value in line.strip("|").split("|")]
+        if len(cells) == 3:
+            pairs.append(
+                {
+                    "source": cells[0],
+                    "documents": cells[1].split(" / "),
+                    "cosine": float(cells[2]),
+                }
+            )
+        else:
+            setting, threshold, accuracy, before, after, counts = cells
+            positive, negative = map(int, counts.split(" / "))
+            metrics.append(
+                {
+                    "setting": setting,
+                    "threshold": float(threshold),
+                    "balanced_accuracy": None if accuracy == "N/A" else float(accuracy),
+                    "brier_before": None if before == "—" else float(before),
+                    "brier_after": None if after == "—" else float(after),
+                    "positive": positive,
+                    "negative": negative,
+                }
+            )
+    return {"validation": metrics, "conflict_pairs": pairs}
+
+
 def main() -> None:
     settings = get_settings()
     lines = [
@@ -216,7 +249,11 @@ def main() -> None:
         "E": {"model": settings.QA_MODEL, "fit": asdict(efit)},
         "thresholds": {"TAU_REL": r, "TAU_ANS": e, "SIM_MIN": sim},
     }
-    PATH.write_text(json.dumps(data, indent=2) + "\n")
+    payload = json.dumps(data, indent=2) + "\n"
+    PATH.write_text(payload)
+    (ROOT / "results/calibration.json").write_text(
+        json.dumps({**data, **diagnostics(lines)}, indent=2) + "\n"
+    )
     report = "\n".join(lines) + "\n"
     (ROOT / "results/calibration.md").write_text(report)
     logging.getLogger(__name__).info("\n%s", report)

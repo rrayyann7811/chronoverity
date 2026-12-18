@@ -29,7 +29,7 @@ from app.temporal.scope import content_query, parse_scope
 from app.text import model_text
 
 from training.eval_generation import fill_generation, summarize
-from training.eval_metrics import LABELS, metrics
+from training.eval_metrics import CONFIDENCE, LABELS, RESAMPLES, metrics
 from training.probes import comparison, probes
 
 OUT = ROOT / "results"
@@ -331,6 +331,7 @@ def main() -> None:
         configs[name] = m
     report = {
         "questions": len(rows),
+        "bootstrap": {"resamples": RESAMPLES, "confidence": CONFIDENCE},
         "status_mode": get_settings().STATUS_MODE,
         "threshold": get_settings().CLASSIFIER_MIN_CONFIDENCE,
         "labels": LABELS,
@@ -343,6 +344,9 @@ def main() -> None:
         if requested and any("generation" in r for r in rows)
         else None,
     }
+    (OUT / "probe_comparison.json").write_text(
+        json.dumps(report["paired_probes"], indent=2) + "\n"
+    )
     (OUT / "eval_latest.json").write_text(json.dumps(report, indent=2) + "\n")
     (OUT / "eval_latest.md").write_text(markdown(report))
     (OUT / "error_analysis.md").write_text(errors(rows))

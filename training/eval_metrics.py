@@ -7,6 +7,8 @@ from app.schemas import AnswerStatus
 
 LABELS = [s.value for s in AnswerStatus]
 N = len(LABELS)
+RESAMPLES = 1000
+CONFIDENCE = 0.95
 
 
 def scores(matrix: np.ndarray) -> tuple[float, np.ndarray]:
@@ -33,9 +35,10 @@ def metrics(truth: list[str], pred: list[str], seed: int = 42) -> dict[str, Any]
 
     cm = matrix(pairs)
     acc, f1 = scores(cm)
-    draws = np.random.default_rng(seed).choice(pairs, size=(1000, len(pairs)))
+    draws = np.random.default_rng(seed).choice(pairs, size=(RESAMPLES, len(pairs)))
     boot = [(a, float(f.mean())) for a, f in (scores(matrix(d)) for d in draws)]
-    intervals = np.percentile(boot, [2.5, 97.5], axis=0).T.tolist()
+    tail = round(50 * (1 - CONFIDENCE), 8)
+    intervals = np.percentile(boot, [tail, 100 - tail], axis=0).T.tolist()
     abstain = [LABELS.index(s) for s in ("INSUFFICIENT", "UNSUPPORTED")]
     tp = cm[np.ix_(abstain, abstain)].sum()
     return {

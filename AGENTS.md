@@ -322,6 +322,7 @@ Endpoints (prefix `/api`):
 | GET | `/topics/{topic}/timeline` | versions of a topic ordered by `valid_from` |
 | POST | `/ingest` | rebuilds indexes; `{documents, chunks}` |
 | GET | `/examples` | contents of `data/eval/examples.json` |
+| GET | `/eval/{name}` | JSON reports allowlisted by stem: `eval_latest`, `hybrid_tuning`, `classifier_training_metrics` (v1), `classifier_v2_training_metrics`, `retrieval_check`, `calibration`, `probe_comparison`. Unknown or missing reports return 404. |
 | GET | `/eval/latest` | contents of `results/eval_latest.json` (404 if absent) |
 
 ---

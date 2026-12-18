@@ -251,3 +251,19 @@ def test_paired_signal_scoring() -> None:
     ]
     assert measure(model, rows, "frozen")["identical_values"]["correct_changes"] == 0
     assert measure(model, rows, "fresh")["identical_values"]["correct_changes"] == 1
+
+
+@pytest.mark.parametrize("name", sorted(routes.REPORTS))
+def test_published_reports(name: str) -> None:
+    response = TestClient(app).get("/api/eval/" + name)
+    assert response.status_code == 200
+    assert response.json() == json.loads(
+        routes.EVAL_PATH.with_name(name + ".json").read_text()
+    )
+
+
+@pytest.mark.parametrize(
+    "name", ["demo_real_contested", "eval_latest.json", "unknown", "..%2F.env"]
+)
+def test_report_allowlist(name: str) -> None:
+    assert TestClient(app).get("/api/eval/" + name).status_code == 404

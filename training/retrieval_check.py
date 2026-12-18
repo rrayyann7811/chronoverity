@@ -53,14 +53,25 @@ def main() -> None:
         "| Configuration | Recall@1 | Recall@5 | MRR | Wrongly set aside |",
         "|---|---:|---:|---:|---:|",
     ]
+    configs = {}
     for mode, values in rows.items():
         one, five, rr, aside = zip(*values, strict=True)
+        configs[mode] = {
+            "recall_1": mean(one),
+            "recall_5": mean(five),
+            "mrr": mean(rr),
+            "wrongly_set_aside": sum(aside),
+        }
         lines.append(
             f"| {mode} | {mean(one):.4f} | {mean(five):.4f} | {mean(rr):.4f} | {sum(aside)} |"
         )
     report = "\n".join(lines) + "\n"
     (ROOT / "results").mkdir(exist_ok=True)
     (ROOT / "results/retrieval_check.md").write_text(report)
+    (ROOT / "results/retrieval_check.json").write_text(
+        json.dumps({"queries": len(rows["BM25"]), "configurations": configs}, indent=2)
+        + "\n"
+    )
     logging.getLogger(__name__).info("\n%s", report)
 
 

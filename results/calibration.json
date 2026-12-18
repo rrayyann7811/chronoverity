@@ -1,0 +1,143 @@
+{
+  "fit_date": "2026-12-17",
+  "R": {
+    "model": "cross-encoder/ms-marco-MiniLM-L-6-v2",
+    "fit": {
+      "features": [
+        "reranker_logit",
+        "dense_cosine"
+      ],
+      "coefficients": [
+        0.5035481103928654,
+        0.26022244183382587
+      ],
+      "intercept": -0.6081427772090172,
+      "positive": 34,
+      "negative": 1006
+    }
+  },
+  "E": {
+    "model": "deepset/tinyroberta-squad2",
+    "fit": {
+      "features": [
+        "qa_margin"
+      ],
+      "coefficients": [
+        0.203549428244864
+      ],
+      "intercept": -0.9555980826220439,
+      "positive": 34,
+      "negative": 614
+    }
+  },
+  "thresholds": {
+    "TAU_REL": 0.02704676401197256,
+    "TAU_ANS": 0.06253419024098472,
+    "SIM_MIN": 0.7425095736980438
+  },
+  "validation": [
+    {
+      "setting": "TAU_REL balanced",
+      "threshold": 0.09373204188,
+      "balanced_accuracy": 0.972167,
+      "brier_before": 0.0138481,
+      "brier_after": 0.0265691,
+      "positive": 34,
+      "negative": 1006
+    },
+    {
+      "setting": "TAU_REL plain (selected)",
+      "threshold": 0.02704676401,
+      "balanced_accuracy": 0.971378,
+      "brier_before": 0.0138481,
+      "brier_after": 0.0124935,
+      "positive": 34,
+      "negative": 1006
+    },
+    {
+      "setting": "TAU_ANS balanced",
+      "threshold": 0.5618616732,
+      "balanced_accuracy": 0.834355,
+      "brier_before": 0.0468268,
+      "brier_after": 0.1106194,
+      "positive": 34,
+      "negative": 614
+    },
+    {
+      "setting": "TAU_ANS plain (selected)",
+      "threshold": 0.06253419024,
+      "balanced_accuracy": 0.834355,
+      "brier_before": 0.0468268,
+      "brier_after": 0.0324135,
+      "positive": 34,
+      "negative": 614
+    },
+    {
+      "setting": "SIM_MIN",
+      "threshold": 0.7425095737,
+      "balanced_accuracy": 1.0,
+      "brier_before": null,
+      "brier_after": null,
+      "positive": 3,
+      "negative": 4
+    }
+  ],
+  "conflict_pairs": [
+    {
+      "source": "Designed",
+      "documents": [
+        "library-blog",
+        "library-handbook"
+      ],
+      "cosine": 0.7774063
+    },
+    {
+      "source": "Designed",
+      "documents": [
+        "dress-news",
+        "dress-notice"
+      ],
+      "cosine": 0.9074662
+    },
+    {
+      "source": "Designed",
+      "documents": [
+        "reevaluation-exam",
+        "reevaluation-finance"
+      ],
+      "cosine": 0.9218357
+    },
+    {
+      "source": "s02",
+      "documents": [
+        "id-cards",
+        "reevaluation-finance"
+      ],
+      "cosine": 0.6891332
+    },
+    {
+      "source": "s02",
+      "documents": [
+        "id-cards",
+        "reevaluation-exam"
+      ],
+      "cosine": 0.7076128
+    },
+    {
+      "source": "s04",
+      "documents": [
+        "bus-routes",
+        "library-handbook"
+      ],
+      "cosine": 0.4938068
+    },
+    {
+      "source": "s08",
+      "documents": [
+        "anti-ragging",
+        "merit-scholarship"
+      ],
+      "cosine": 0.5845708
+    }
+  ]
+}

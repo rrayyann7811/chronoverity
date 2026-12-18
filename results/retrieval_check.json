@@ -1,0 +1,29 @@
+{
+  "queries": 40,
+  "configurations": {
+    "BM25": {
+      "recall_1": 0.875,
+      "recall_5": 0.975,
+      "mrr": 0.9294,
+      "wrongly_set_aside": 0
+    },
+    "Dense": {
+      "recall_1": 0.925,
+      "recall_5": 1.0,
+      "mrr": 0.975,
+      "wrongly_set_aside": 0
+    },
+    "RRF": {
+      "recall_1": 0.925,
+      "recall_5": 1.0,
+      "mrr": 0.975,
+      "wrongly_set_aside": 0
+    },
+    "RRF + reranker": {
+      "recall_1": 0.925,
+      "recall_5": 1.0,
+      "mrr": 0.9708,
+      "wrongly_set_aside": 0
+    }
+  }
+}
