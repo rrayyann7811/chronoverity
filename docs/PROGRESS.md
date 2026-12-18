@@ -271,3 +271,20 @@ The single LLM run completed with 16 cache misses and 99 requests available.
 Expected terms appeared in 33/40 answers with targets. Citation validity
 was 94.69%, mean support 87.21% and fallback use 3/39. No results missing.
 Lint and all 283 tests passed. No test-driven changes.
+
+## 2026-12-18 — M7a archive desk and Ask
+
+Added /api/meta with typed runtime settings and a lazy classifier cache check.
+Replayed 320 validation probes on a temporary index. The M6.2 exporter
+already used separately scored corpora, so the report keeps historical
+counts and adds a matched frozen-signal control alongside refreshed QA
+and conflict signals. Correct changes rose from 0 to 3 for identical
+values and 0 to 1 for removed values. No training data or settings changed.
+
+Built the responsive shell, persisted themes, service details, dated
+shareable questions, example groups, verdicts, citations, verification
+summary, evidence cards and decision probabilities. Five analysis tabs
+are reserved for M7b. Knowledge and Evaluation pages are reserved for M8.
+Added frontend CI checks and local mock-provider Playwright coverage.
+Screenshots are in docs/images/m7a/ at 1440 and 390 pixels.
+Lint, type-check, 285 backend tests, 11 Vitest tests, two Playwright tests and the production build passed.

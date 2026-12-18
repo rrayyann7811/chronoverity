@@ -63,3 +63,7 @@ classifier-check:
 
 tune-hybrid:
 	PYTHONPATH=backend:. uv run --project backend python -m training.tune_hybrid
+
+.PHONY: e2e
+e2e:
+	npm run e2e --prefix frontend
