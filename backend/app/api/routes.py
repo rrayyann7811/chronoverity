@@ -1,4 +1,5 @@
 import json
+from pathlib import Path
 from typing import Any
 
 import httpx
@@ -10,7 +11,16 @@ from app.api.debug import router as debug_router
 from app.api.documents import router as documents_router
 from app.config import ROOT, get_settings
 from app.ingestion.indexer import index_ready
-from app.schemas import AskRequest, AskResponse
+from app.schemas import (
+    AskRequest,
+    AskResponse,
+    Meta,
+    Models,
+    RankingWeights,
+    Thresholds,
+)
+from app.scoring.scorer import load_weights
+from app.status.classifier import cached
 
 router = APIRouter()
 router.include_router(documents_router)
@@ -49,3 +59,29 @@ def latest_evaluation() -> dict[str, Any]:
         return json.loads(EVAL_PATH.read_text(encoding="utf-8"))
     except FileNotFoundError as exc:
         raise HTTPException(404, detail="No evaluation report available") from exc
+
+
+@router.get("/meta")
+def metadata(request: Request) -> Meta:
+    """Read runtime metadata without loading models or exporting provider secrets."""
+    cfg = get_settings()
+    return Meta(
+        version=request.app.version,
+        status_mode=cfg.STATUS_MODE,
+        classifier_loaded=cached.cache_info().currsize > 0,
+        llm_provider=cfg.LLM_PROVIDER,
+        llm_model={
+            "mock": "mock",
+            "ollama": cfg.OLLAMA_MODEL,
+            "openai_compatible": cfg.OPENAI_COMPAT_MODEL,
+        }[cfg.LLM_PROVIDER],
+        weights=RankingWeights.model_validate(load_weights()),
+        thresholds=Thresholds.model_validate(cfg, from_attributes=True),
+        models=Models(
+            embedding=cfg.EMBEDDING_MODEL,
+            reranker=cfg.RERANKER_MODEL,
+            nli=cfg.NLI_MODEL,
+            qa=cfg.QA_MODEL,
+            classifier=Path(cfg.STATUS_CLASSIFIER_PATH).name,
+        ),
+    )

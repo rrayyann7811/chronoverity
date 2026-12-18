@@ -312,6 +312,7 @@ Endpoints (prefix `/api`):
 
 | Method | Path | Returns |
 |---|---|---|
+| GET | `/meta` | `{version, status_mode, classifier_loaded, llm_provider, llm_model, weights: {alpha, beta, gamma, delta, lambda}, thresholds: {TAU_REL, TAU_ANS, THETA_CONTRA, SIM_MIN, CLASSIFIER_MIN_CONFIDENCE}, models: {embedding, reranker, nli, qa, classifier}}` |
 | GET | `/health` | `{status, version, llm_provider, status_mode, index_ready: bool, api_key_configured: bool}` |
 | POST | `/debug/retrieve` | Debug only. Accepts `{question, as_of?}` and returns `{scope, content_query, kept, set_aside}` with ranks, RRF, R, validity, reason and T. |
 | POST | `/debug/score` | Debug only. Accepts `{question, as_of?, top_k?}` and returns `{scope, content_query, evidence, set_aside, conflicts, answerability_reasons, timings_ms}`. |

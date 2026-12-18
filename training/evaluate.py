@@ -30,7 +30,7 @@ from app.text import model_text
 
 from training.eval_generation import fill_generation, summarize
 from training.eval_metrics import LABELS, metrics
-from training.probes import probes
+from training.probes import comparison, probes
 
 OUT = ROOT / "results"
 MODES = (
@@ -218,15 +218,31 @@ def markdown(report: Row) -> str:
             "",
         ]
     )
+    lines.extend(
+        [
+            "Cells show target predictions / total (correct changes from the original in parentheses). Targets are CURRENT except for value_removed (INSUFFICIENT). Low authority is an unedited control.",
+            "",
+            "| Probe | M6.2 archived | Text edited, signals unchanged | QA and conflicts recomputed |",
+            "|---|---:|---:|---:|",
+        ]
+    )
     for kind, probe in report["probes"].items():
-        target = "INSUFFICIENT" if kind == "value_removed" else "CURRENT"
-        lines.append(
-            f"- {kind} — {probe['correct']}/{probe['total']} predicted {target}."
-        )
-        if kind != "low_authority":
-            lines.append(
-                f"  Correct changes from the original prediction — {probe['correct_changes']}/{probe['total']}."
-            )
+        cells = [kind]
+        for result in [
+            probe,
+            *(report["paired_probes"][arm][kind] for arm in ("frozen", "fresh")),
+        ]:
+            count = f"{result['correct']}/{result['total']}"
+            if kind != "low_authority":
+                count += f" ({result['correct_changes']})"
+            cells.append(count)
+        lines.append("| " + " | ".join(cells) + " |")
+    lines.extend(
+        [
+            "",
+            "The archived exporter reran retrieval on edited corpora. The paired comparison holds the original retrieval, selection and relevance fixed. Both arms share the edited QA passages. Only the second refreshes answerability and conflict signals.",
+        ]
+    )
     lines.extend(["", "## Full-hybrid generation", "", report["generation_note"]])
     if report.get("generation"):
         lines.extend(
@@ -320,6 +336,7 @@ def main() -> None:
         "labels": LABELS,
         "configurations": configs,
         "probes": probes(model),
+        "paired_probes": comparison(model),
         "generation_note": note,
         "generation_missing_ids": missing,
         "generation": summarize([r["generation"] for r in rows if "generation" in r])

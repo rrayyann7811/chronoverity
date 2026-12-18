@@ -556,5 +556,41 @@
     "citation_validity": 0.9469026548672567,
     "mean_support_rate": 0.872079772079772,
     "fallback_rate": 0.07692307692307693
+  },
+  "paired_probes": {
+    "frozen": {
+      "identical_values": {
+        "total": 185,
+        "correct": 1,
+        "correct_changes": 0
+      },
+      "value_removed": {
+        "total": 63,
+        "correct": 14,
+        "correct_changes": 0
+      },
+      "low_authority": {
+        "total": 72,
+        "correct": 66,
+        "correct_changes": 0
+      }
+    },
+    "fresh": {
+      "identical_values": {
+        "total": 185,
+        "correct": 4,
+        "correct_changes": 3
+      },
+      "value_removed": {
+        "total": 63,
+        "correct": 14,
+        "correct_changes": 1
+      },
+      "low_authority": {
+        "total": 72,
+        "correct": 66,
+        "correct_changes": 0
+      }
+    }
   }
 }

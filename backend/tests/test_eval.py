@@ -233,3 +233,21 @@ def test_version_comparison(monkeypatch: pytest.MonkeyPatch) -> None:
         == set(result["docs"])
         == set(result["statuses"])
     )
+
+
+def test_paired_signal_scoring() -> None:
+    from training.probes import measure
+
+    model = Mock()
+    model.batch.side_effect = lambda texts: [(label, {}) for label in texts]
+    rows = [
+        {
+            "kind": "identical_values",
+            "original": "CONTESTED",
+            "frozen": "CONTESTED",
+            "fresh": "CURRENT",
+            "expected": "CURRENT",
+        }
+    ]
+    assert measure(model, rows, "frozen")["identical_values"]["correct_changes"] == 0
+    assert measure(model, rows, "fresh")["identical_values"]["correct_changes"] == 1

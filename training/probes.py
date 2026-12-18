@@ -45,11 +45,18 @@ def probes(model: StatusClassifier) -> dict[str, dict[str, int]]:
         json.loads(line)
         for line in (ROOT / "data/synthetic_v2/probes.jsonl").read_text().splitlines()
     ]
+    return measure(model, rows, "text")
+
+
+def measure(
+    model: StatusClassifier, rows: list[dict[str, str]], field: str
+) -> dict[str, dict[str, int]]:
+    """§10.5. Compare each intervention against the same original prediction."""
     report = {}
     for kind in ("identical_values", "value_removed", "low_authority"):
         subset = [row for row in rows if row["kind"] == kind]
         before = model.batch([row["original"] for row in subset])
-        after = model.batch([row["text"] for row in subset])
+        after = model.batch([row[field] for row in subset])
         correct = sum(
             label == row["expected"]
             for (label, _), row in zip(after, subset, strict=True)
@@ -73,3 +80,14 @@ def probes(model: StatusClassifier) -> dict[str, dict[str, int]]:
             "correct_changes": changes,
         }
     return report
+
+
+def comparison(model: StatusClassifier) -> dict[str, dict[str, dict[str, int]]]:
+    from training.probe_signals import paired
+
+    rows = [
+        json.loads(line)
+        for line in (ROOT / "data/synthetic_v2/probes.jsonl").read_text().splitlines()
+    ]
+    paired(rows)
+    return {field: measure(model, rows, field) for field in ("frozen", "fresh")}

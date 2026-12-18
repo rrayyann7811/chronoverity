@@ -18,11 +18,15 @@ Times include shared retrieval and configuration-specific computation with warm 
 
 ## Shortcut probes
 
-- identical_values — 1/185 predicted CURRENT.
-  Correct changes from the original prediction — 0/185.
-- value_removed — 19/63 predicted INSUFFICIENT.
-  Correct changes from the original prediction — 1/63.
-- low_authority — 66/72 predicted CURRENT.
+Cells show target predictions / total (correct changes from the original in parentheses). Targets are CURRENT except for value_removed (INSUFFICIENT). Low authority is an unedited control.
+
+| Probe | M6.2 archived | Text edited, signals unchanged | QA and conflicts recomputed |
+|---|---:|---:|---:|
+| identical_values | 1/185 (0) | 1/185 (0) | 4/185 (3) |
+| value_removed | 19/63 (1) | 14/63 (0) | 14/63 (1) |
+| low_authority | 66/72 | 66/72 | 66/72 |
+
+The archived exporter reran retrieval on edited corpora. The paired comparison holds the original retrieval, selection and relevance fixed. Both arms share the edited QA passages. Only the second refreshes answerability and conflict signals.
 
 ## Full-hybrid generation
 

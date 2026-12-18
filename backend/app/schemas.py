@@ -139,3 +139,38 @@ class DocumentSummary(BaseModel):
 
 class DocumentDetail(DocumentSummary):
     content: str
+
+
+class RankingWeights(BaseModel):
+    alpha: float
+    beta: float
+    gamma: float
+    delta: float
+    lambda_: float = Field(alias="lambda")
+
+
+class Thresholds(BaseModel):
+    TAU_REL: float
+    TAU_ANS: float
+    THETA_CONTRA: float
+    SIM_MIN: float
+    CLASSIFIER_MIN_CONFIDENCE: float
+
+
+class Models(BaseModel):
+    embedding: str
+    reranker: str
+    nli: str
+    qa: str
+    classifier: str
+
+
+class Meta(BaseModel):
+    version: str
+    status_mode: Literal["rules", "classifier", "hybrid"]
+    classifier_loaded: bool
+    llm_provider: Literal["ollama", "openai_compatible", "mock"]
+    llm_model: str
+    weights: RankingWeights
+    thresholds: Thresholds
+    models: Models

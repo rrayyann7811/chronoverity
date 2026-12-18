@@ -123,3 +123,14 @@ export interface DocumentSummary {
 export interface DocumentDetail extends DocumentSummary {
   content: string;
 }
+
+export interface Meta {
+  version: string;
+  status_mode: StatusDecision["source"];
+  classifier_loaded: boolean;
+  llm_provider: "ollama" | "openai_compatible" | "mock";
+  llm_model: string;
+  weights: Record<"alpha" | "beta" | "gamma" | "delta" | "lambda", number>;
+  thresholds: Record<"TAU_REL" | "TAU_ANS" | "THETA_CONTRA" | "SIM_MIN" | "CLASSIFIER_MIN_CONFIDENCE", number>;
+  models: Record<"embedding" | "reranker" | "nli" | "qa" | "classifier", string>;
+}
