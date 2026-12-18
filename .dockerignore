@@ -11,3 +11,7 @@ data/*
 data/eval/*
 !data/eval/examples.json
 **/__pycache__/
+!results/
+results/*
+!results/*.json
+!backend/docker_wheel.py

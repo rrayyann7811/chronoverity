@@ -5,12 +5,16 @@ permissions:
 jobs:
   backend:
     runs-on: ubuntu-latest
+    env:
+      HF_HUB_OFFLINE: "1"
+      LLM_PROVIDER: mock
     steps:
       - uses: actions/checkout@v4
       - uses: astral-sh/setup-uv@v6
       - run: uv sync --locked --project backend --python 3.11
       - run: uv run --project backend ruff check backend training
       - run: make test
+      - run: make readme-results && git diff --exit-code README.md
   frontend:
     runs-on: ubuntu-latest
     defaults:

@@ -4,12 +4,22 @@ services:
       context: .
       dockerfile: backend/Dockerfile
     ports: ["8000:8000"]
+    env_file:
+      - path: .env
+        required: false
+    volumes:
+      - models:/srv/models
+      - hub:/root/.cache/huggingface
+      - index:/srv/data/index
     environment:
+      LLM_PROVIDER: ${LLM_PROVIDER:-mock}
+      SQLITE_PATH: ./data/index/chronoverity.db
       OLLAMA_BASE_URL: http://ollama:11434
   frontend:
     build:
       context: ./frontend
       args:
+        NEXT_PUBLIC_SITE_URL: ${NEXT_PUBLIC_SITE_URL:-http://localhost:3000}
         NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-http://localhost:8000}
     ports: ["3000:3000"]
     depends_on: [backend]
@@ -17,3 +27,8 @@ services:
     image: ollama/ollama
     profiles: ["llm"]
     ports: ["11434:11434"]
+
+volumes:
+  models:
+  hub:
+  index:

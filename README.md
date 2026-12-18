@@ -109,6 +109,8 @@ Relevance **R**, temporal fit **T**, source authority **A** and answerability **
 
 ## Gallery
 
+[Watch the short demo GIF](docs/images/demo.gif) · [Follow the narrated walkthrough](docs/demo_script.md)
+
 | Last known hostel fee | Policy history |
 |---|---|
 | ![Dark timeline with expired notices](docs/images/readme/ask-outdated-dark.png) | ![Attendance versions](docs/images/readme/knowledge.png) |
@@ -143,7 +145,9 @@ For hosted answers, set a single `LLM_PROVIDER=openai_compatible` in the root `.
 
 ### Docker Compose
 
-With Docker Compose installed, clone and prepare the same mock `.env` above. Skip native setup and stop any local development servers. Run `docker compose up --build`. The backend downloads models and builds a missing index on startup. Wait for health before opening the same URLs. Stop with `docker compose down`.
+With Docker Compose installed, clone and prepare the same mock `.env` above. Skip native setup and stop any local development servers. Run `docker compose up --build`. The backend downloads models and builds a missing index on startup. Wait for health before opening the same URLs. The first question can take several minutes while the remaining inference models download. Subsequent requests reuse them. Stop with `docker compose down`. Named volumes retain the model cache and index. The optional `llm` profile starts Ollama. Pull the chosen model before using that provider.
+
+With either mock stack running, run `python3 -m training.release_check` from the root to check the homepage, health, classifier and each status. For a public build, set `NEXT_PUBLIC_SITE_URL` and `NEXT_PUBLIC_API_URL` before building. Compose reads them from the root `.env`. Native Next.js reads `frontend/.env.local`.
 
 ## Reproduce the experiments
 

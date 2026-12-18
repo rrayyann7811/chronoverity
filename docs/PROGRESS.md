@@ -325,3 +325,32 @@ errors appeared. Chromium logs the deliberate 404 response. Reviewed six PNGs
 in docs/images/readme/ generated with CAPTURE_README=1 make e2e.
 Lint, 296 backend tests and 21 frontend tests passed.
 The Next.js production build passed with network access for fonts.
+
+## 2026-12-18 · M9 release packaging
+
+Published the [status classifier](https://huggingface.co/rrayyann7811/chronoverity-status-classifier)
+with an inference-only file list, metrics, MIT license and generated card. Warmup
+installs an absent classifier atomically. A fresh local Git clone fetched a
+byte-identical weights file from the public Hub. Native setup, warmup, ingestion,
+both development servers, health and every demo status passed in mock hybrid mode.
+
+Added the [showcase](../README.md), report renderer, citation file, demo GIF,
+[architecture](architecture.md) and [walkthrough](demo_script.md). Experiment
+metrics come from frozen JSON. The complete historical evaluation also requires
+the archived original checkpoint. It is separate from the public demo model.
+
+The clean local CI sequence passed with the Hub offline for backend tests.
+It covered locked installation, lint, pytest, generated README consistency,
+frontend type checking, Vitest and a production build. The latest hosted
+[successful run](https://github.com/rrayyann7811/chronoverity/actions/runs/50266136651)
+predates these local release commits. History checks found no matching credential
+patterns, committed environment files or oversized Git blobs. The example
+environment covers backend settings and frontend public URLs.
+
+Compose passed from the temporary clone with release packaging applied and
+empty volumes. The Docker build verified the Linux CPU wheel against the
+existing lockfile after a slow single download. Bootstrap installed the
+classifier and created the index. The homepage, health, all answer statuses
+with classifier predictions and every evaluation report endpoint passed.
+The first question downloads additional models. The temporary stack was
+removed after verification. No models, thresholds, corpus or reports changed.
