@@ -11,6 +11,7 @@ import { format, validity } from "./Notice";
 
 type Row = Omit<Evidence, "scores" | "answer_span" | "snippet"> & {
   supersedes?: string | null;
+  version?: number | null;
 };
 function reason(e: Row) {
   return (
@@ -109,7 +110,12 @@ export function NoticeTimeline({
         {!docs.length ? (
           <p>No dated notices available.</p>
         ) : table ? (
-          <div className="scroll">
+          <div
+            className="scroll"
+            role="region"
+            aria-label="Document validity dates"
+            tabIndex={0}
+          >
             <table>
               <caption>
                 {label}
@@ -164,216 +170,224 @@ export function NoticeTimeline({
                 </>
               )}
             </div>
-            <svg
-              role="img"
-              aria-label={
-                docs.length +
-                " notices " +
-                label +
-                ". " +
-                docs.map((e) => e.title + " " + reason(e)).join(". ")
-              }
-              width="100%"
-              height={height}
-              viewBox={"0 0 " + width + " " + height}
-            >
-              <defs>
-                <pattern
-                  id={hatch}
-                  width="6"
-                  height="6"
-                  patternUnits="userSpaceOnUse"
-                >
-                  <path
-                    d="M-1 1L1 -1 M0 6L6 0 M5 7L7 5"
-                    stroke="var(--muted)"
-                    strokeWidth="1.4"
-                  />
-                </pattern>
-              </defs>
-              {ticks(domain, right - left).map((t) => (
-                <g key={t.date}>
-                  <line
-                    x1={x(t.date)}
-                    x2={x(t.date)}
-                    y1={56}
-                    y2={height}
-                    stroke="var(--line)"
-                    strokeDasharray="2 4"
-                  />
-                  <text
-                    x={Math.min(right - 16, Math.max(left + 16, x(t.date)))}
-                    y={51}
-                    textAnchor="middle"
+            <div className="plot">
+              <svg
+                role="img"
+                aria-label={
+                  docs.length +
+                  " notices " +
+                  label +
+                  ". " +
+                  docs.map((e) => e.title + " " + reason(e)).join(". ")
+                }
+                width="100%"
+                height={height}
+                viewBox={"0 0 " + width + " " + height}
+              >
+                <defs>
+                  <pattern
+                    id={hatch}
+                    width="6"
+                    height="6"
+                    patternUnits="userSpaceOnUse"
                   >
-                    {t.label}
-                  </text>
-                </g>
-              ))}
-              {band && (
-                <rect
-                  data-testid="range-band"
-                  x={band.left}
-                  y={29}
-                  width={band.width}
-                  height={height - 29}
-                  fill="var(--accent)"
-                  opacity=".13"
-                  stroke="var(--accent)"
-                />
-              )}
-              {docs.map((e, i) => {
-                const y = 74 + i * rowHeight;
-                const cy = y + (small ? 56 : 26);
-                const a = x(e.valid_from ?? e.published_date),
-                  b = x(e.valid_to);
-                const aside = !!e.set_aside_reason;
-                const end = reason(e);
-                const endWidth = end.length * 7 + 8;
-                const badge = e.id > 0 ? "[" + e.id + "]" : "";
-                return (
-                  <g
-                    key={e.doc_id}
-                    className="docRow"
-                    role="button"
-                    tabIndex={0}
-                    aria-label={details(e)}
-                    data-doc={e.doc_id}
-                    data-state={e.validity_state}
-                    onClick={() => reveal(e.chunk_id)}
-                    onKeyDown={(ev) => {
-                      if (ev.key === "Escape") show(null);
-                      if (ev.key === "Enter" || ev.key === " ") {
-                        ev.preventDefault();
-                        reveal(e.chunk_id);
-                      }
-                    }}
-                    onMouseEnter={() => show(i)}
-                    onMouseLeave={() => show(null)}
-                    onFocus={() => show(i)}
-                    onBlur={() => show(null)}
-                  >
-                    <rect
-                      x={0}
-                      y={y - 8}
-                      width={width}
-                      height={rowHeight}
-                      fill="transparent"
+                    <path
+                      d="M-1 1L1 -1 M0 6L6 0 M5 7L7 5"
+                      stroke="var(--muted)"
+                      strokeWidth="1.4"
                     />
+                  </pattern>
+                </defs>
+                {ticks(domain, right - left).map((t) => (
+                  <g key={t.date}>
                     <line
-                      x2={width}
-                      y1={y - 8}
-                      y2={y - 8}
+                      x1={x(t.date)}
+                      x2={x(t.date)}
+                      y1={56}
+                      y2={height}
                       stroke="var(--line)"
+                      strokeDasharray="2 4"
                     />
-                    <text className="docName" x={1} y={y + 12}>
-                      {shorten(e.title, small ? Math.floor(width / 8) : 29)}
-                    </text>
-                    <text x={1} y={y + 30}>
-                      {shorten(e.issuer, small ? Math.floor(width / 7) : 30)}
-                    </text>
-                    {e.valid_from ? (
-                      <rect
-                        x={a}
-                        y={cy - 10}
-                        width={Math.max(2, b - a)}
-                        height={20}
-                        rx="2"
-                        stroke={aside ? "var(--muted)" : "var(--ink)"}
-                        fill={aside ? "url(#" + hatch + ")" : "var(--ink)"}
-                      />
-                    ) : (
-                      <>
-                        <line
-                          x1={a}
-                          x2={b}
-                          y1={cy}
-                          y2={cy}
-                          stroke="var(--muted)"
-                          strokeWidth="2"
-                          strokeDasharray="2 4"
-                        />
-                        <circle cx={a} cy={cy} r="5" fill="var(--ink)" />
-                      </>
-                    )}
-                    {badge && (
-                      <g
-                        transform={
-                          "translate(" +
-                          Math.min(a + (e.valid_from ? 3 : 8), right - 27) +
-                          "," +
-                          cy +
-                          ")"
-                        }
-                      >
-                        <rect
-                          width={25}
-                          y={-8}
-                          height={16}
-                          rx="2"
-                          fill="var(--paper)"
-                        />
-                        <text
-                          x={12.5}
-                          y={4}
-                          textAnchor="middle"
-                          className="badgeText"
-                        >
-                          {badge}
-                        </text>
-                      </g>
-                    )}
                     <text
-                      x={Math.max(left + endWidth, Math.min(right, b))}
-                      y={cy + 26}
-                      textAnchor="end"
+                      x={Math.min(right - 16, Math.max(left + 16, x(t.date)))}
+                      y={51}
+                      textAnchor="middle"
                     >
-                      {end}
+                      {t.label}
                     </text>
                   </g>
-                );
-              })}
-              {versions &&
-                docs.map((d, i) => {
-                  const j = docs.findIndex((e) => e.doc_id === d.supersedes);
-                  if (j < 0) return null;
-                  const offset = 74 + (small ? 56 : 26);
-                  const y = offset + j * rowHeight + 11;
-                  const bottom = offset + i * rowHeight - 12;
-                  const start = x(docs[j].valid_to ?? d.valid_from);
-                  const dest = x(d.valid_from);
+                ))}
+                {band && (
+                  <rect
+                    data-testid="range-band"
+                    x={band.left}
+                    y={29}
+                    width={band.width}
+                    height={height - 29}
+                    fill="var(--accent)"
+                    opacity=".13"
+                    stroke="var(--accent)"
+                  />
+                )}
+                {docs.map((e, i) => {
+                  const y = 74 + i * rowHeight;
+                  const cy = y + (small ? 56 : 26);
+                  const a = x(e.valid_from ?? e.published_date),
+                    b = x(e.valid_to);
+                  const aside = !!e.set_aside_reason;
+                  const end = reason(e);
+                  const endWidth = end.length * 7 + 8;
+                  const badge =
+                    e.id > 0
+                      ? "[" + e.id + "]"
+                      : versions && e.version
+                        ? "v" + e.version
+                        : "";
                   return (
-                    <g key={d.doc_id} pointerEvents="none">
-                      <title>
-                        {d.title} supersedes {docs[j].title}
-                      </title>
-                      <path
-                        d={`M${start},${y} V${y + 6} H${dest + 9} V${bottom - 8} H${dest} V${bottom} m-4 -5 l4 5 4 -5`}
-                        fill="none"
-                        stroke="var(--accent)"
-                        strokeWidth="2"
+                    <g key={e.doc_id}>
+                      <line
+                        x2={width}
+                        y1={y - 8}
+                        y2={y - 8}
+                        stroke="var(--line)"
                       />
+                      <text className="docName" x={1} y={y + 12}>
+                        {shorten(e.title, small ? Math.floor(width / 8) : 27)}
+                      </text>
+                      <text x={1} y={y + 30}>
+                        {shorten(e.issuer, small ? Math.floor(width / 7) : 30)}
+                      </text>
+                      {e.valid_from ? (
+                        <rect
+                          x={a}
+                          y={cy - 10}
+                          width={Math.max(2, b - a)}
+                          height={20}
+                          rx="2"
+                          stroke={aside ? "var(--muted)" : "var(--ink)"}
+                          fill={aside ? "url(#" + hatch + ")" : "var(--ink)"}
+                        />
+                      ) : (
+                        <>
+                          <line
+                            x1={a}
+                            x2={b}
+                            y1={cy}
+                            y2={cy}
+                            stroke="var(--muted)"
+                            strokeWidth="2"
+                            strokeDasharray="2 4"
+                          />
+                          <circle cx={a} cy={cy} r="5" fill="var(--ink)" />
+                        </>
+                      )}
+                      {badge && (
+                        <g
+                          transform={
+                            "translate(" +
+                            Math.min(a + (e.valid_from ? 3 : 8), right - 27) +
+                            "," +
+                            cy +
+                            ")"
+                          }
+                        >
+                          <rect
+                            width={25}
+                            y={-8}
+                            height={16}
+                            rx="2"
+                            fill="var(--paper)"
+                          />
+                          <text
+                            x={12.5}
+                            y={4}
+                            textAnchor="middle"
+                            className="badgeText"
+                          >
+                            {badge}
+                          </text>
+                        </g>
+                      )}
+                      <text
+                        x={Math.max(
+                          left + endWidth,
+                          Math.min(right, b) -
+                            (versions && e.valid_to ? 12 : 0),
+                        )}
+                        y={cy + 26}
+                        textAnchor="end"
+                      >
+                        {end}
+                      </text>
                     </g>
                   );
                 })}
-              {!band && (
-                <g data-testid="as-of" pointerEvents="none">
-                  <circle cx={ref} cy={60} r={3.5} fill="var(--accent)" />
-                  <line
-                    x1={ref}
-                    x2={ref}
-                    y1={60}
-                    y2={height}
-                    stroke="var(--accent)"
-                    strokeWidth="2"
-                    strokeDasharray="5 3"
-                  />
-                </g>
-              )}
-              <text x={labelX} y={19} textAnchor="middle" className="axisLabel">
-                {shorten(label, Math.floor((right - left) / 8))}
-              </text>
-            </svg>
+                {versions &&
+                  docs.map((d, i) => {
+                    const j = docs.findIndex((e) => e.doc_id === d.supersedes);
+                    if (j < 0) return null;
+                    const offset = 74 + (small ? 56 : 26);
+                    const y = offset + j * rowHeight + 11;
+                    const bottom = offset + i * rowHeight - 12;
+                    const start = x(docs[j].valid_to ?? d.valid_from);
+                    const dest = x(d.valid_from);
+                    return (
+                      <g key={d.doc_id} pointerEvents="none">
+                        <title>
+                          {d.title} supersedes {docs[j].title}
+                        </title>
+                        <path
+                          d={`M${start},${y} V${y + 6} H${dest + 9} V${bottom - 8} H${dest} V${bottom} m-4 -5 l4 5 4 -5`}
+                          fill="none"
+                          stroke="var(--accent)"
+                          strokeWidth="2"
+                        />
+                      </g>
+                    );
+                  })}
+                {!band && (
+                  <g data-testid="as-of" pointerEvents="none">
+                    <circle cx={ref} cy={60} r={3.5} fill="var(--accent)" />
+                    <line
+                      x1={ref}
+                      x2={ref}
+                      y1={60}
+                      y2={height}
+                      stroke="var(--accent)"
+                      strokeWidth="2"
+                      strokeDasharray="5 3"
+                    />
+                  </g>
+                )}
+                <text
+                  x={labelX}
+                  y={19}
+                  textAnchor="middle"
+                  className="axisLabel"
+                >
+                  {shorten(label, Math.floor((right - left) / 8))}
+                </text>
+              </svg>
+              {docs.map((e, i) => (
+                <button
+                  type="button"
+                  key={e.doc_id}
+                  className="docRow"
+                  style={{ top: 66 + i * rowHeight, height: rowHeight }}
+                  aria-label={details(e)}
+                  data-doc={e.doc_id}
+                  data-state={e.validity_state}
+                  onClick={() => reveal(e.chunk_id)}
+                  onKeyDown={(ev) => {
+                    if (ev.key === "Escape") show(null);
+                  }}
+                  onMouseEnter={() => show(i)}
+                  onMouseLeave={() => show(null)}
+                  onFocus={() => show(i)}
+                  onBlur={() => show(null)}
+                />
+              ))}
+            </div>
             {hover !== null && (
               <div
                 role="tooltip"

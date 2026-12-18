@@ -707,4 +707,29 @@ meter::-moz-meter-bar {
     font-size: 14px;
   }
 }
-@media(max-width:920px){.bar{flex-wrap:wrap;padding:14px 4% 0}nav{order:3;width:100%;justify-content:center;gap:clamp(10px,4vw,26px)}nav a{padding:8px 0}}
+@media (max-width: 920px) {
+  .bar {
+    flex-wrap: wrap;
+    padding: 14px 4% 0;
+  }
+  nav {
+    order: 3;
+    width: 100%;
+    justify-content: center;
+    gap: clamp(10px, 4vw, 26px);
+  }
+  nav a {
+    padding: 8px 0;
+  }
+}
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.return {
+  color: var(--seal);
+  text-decoration: underline;
+}

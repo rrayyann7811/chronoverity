@@ -147,3 +147,13 @@
     font-size: 36px;
   }
 }
+.filters label,
+.filters select {
+  min-height: 52px;
+}
+.docCard p {
+  color: var(--muted);
+}
+.docCard small {
+  color: var(--ink);
+}

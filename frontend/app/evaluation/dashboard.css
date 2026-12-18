@@ -88,3 +88,29 @@
     font-size: 14px;
   }
 }
+.dashboard .analysis thead th.metric {
+  text-align: center;
+}
+.dashboard .analysis th {
+  font-weight: 500;
+}
+.dashboard .analysis td,
+.dashboard .analysis th {
+  font-size: 13px;
+}
+.dashboard .analysis .matrix th {
+  font-size: 12px;
+}
+.dashboard .analysis .dataScroll + .panelHead,
+.dashboard .analysis .dataScroll + h2 {
+  margin-top: 32px;
+}
+.dashboard .estimate small {
+  font-size: 12px;
+}
+.dashboard .analysis td:has(.estimate) {
+  width: 30%;
+}
+.dashboard .analysis .dataScroll:focus-visible {
+  outline-offset: 0;
+}

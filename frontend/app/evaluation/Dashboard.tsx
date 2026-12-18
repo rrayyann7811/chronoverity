@@ -120,7 +120,12 @@ function Matrix({ report: r }: { report: Evaluation }) {
         {rules ? "Full rules" : "Full hybrid"} · Rows show the expected status.
         Columns show the prediction.
       </p>
-      <div className="dataScroll">
+      <div
+        className="dataScroll"
+        role="region"
+        aria-label="Confusion matrix"
+        tabIndex={0}
+      >
         <table className="matrix">
           <thead>
             <tr>
@@ -176,7 +181,12 @@ function TuningChart({ data: d }: { data: Tuning }) {
         Validation macro-F1 on {d.questions} questions. The selected mode was{" "}
         {d.mode} at {d.threshold.toFixed(2)}.
       </p>
-      <div className="dataScroll">
+      <div
+        className="dataScroll"
+        role="region"
+        aria-label="Confidence threshold chart"
+        tabIndex={0}
+      >
         <svg
           className="tuning"
           viewBox="0 0 700 222"
@@ -276,13 +286,18 @@ function Results({ data }: { data: Awaited<ReturnType<typeof load>> }) {
           Dots show estimates and whiskers show {confidence} confidence
           intervals. Latency excludes answer generation and verification.
         </p>
-        <div className="dataScroll">
+        <div
+          className="dataScroll"
+          role="region"
+          aria-label="Configuration comparison"
+          tabIndex={0}
+        >
           <table>
             <thead>
               <tr>
                 <th>Configuration</th>
-                <th>Accuracy</th>
-                <th>Macro-F1</th>
+                <th className="metric">Accuracy</th>
+                <th className="metric">Macro-F1</th>
                 <th>Mean latency</th>
               </tr>
             </thead>
@@ -305,7 +320,12 @@ function Results({ data }: { data: Awaited<ReturnType<typeof load>> }) {
       </section>
       <section className="notice analysis">
         <h2>F1 by status</h2>
-        <div className="dataScroll">
+        <div
+          className="dataScroll"
+          role="region"
+          aria-label="F1 by status"
+          tabIndex={0}
+        >
           <table>
             <thead>
               <tr>
@@ -336,7 +356,12 @@ function Results({ data }: { data: Awaited<ReturnType<typeof load>> }) {
           one organisation for validation. These scores measure synthetic
           performance.
         </p>
-        <div className="dataScroll">
+        <div
+          className="dataScroll"
+          role="region"
+          aria-label="Classifier training"
+          tabIndex={0}
+        >
           <table>
             <thead>
               <tr>
@@ -371,7 +396,12 @@ function Results({ data }: { data: Awaited<ReturnType<typeof load>> }) {
           Correct predictions out of all examples, with the same edited text in
           both columns.
         </p>
-        <div className="dataScroll">
+        <div
+          className="dataScroll"
+          role="region"
+          aria-label="Shortcut probes"
+          tabIndex={0}
+        >
           <table>
             <thead>
               <tr>
@@ -383,7 +413,11 @@ function Results({ data }: { data: Awaited<ReturnType<typeof load>> }) {
             <tbody>
               {Object.keys(probes.fresh).map((k) => (
                 <tr key={k}>
-                  <th scope="row">{k.replaceAll("_", " ")}</th>
+                  <th scope="row">
+                    {k
+                      .replaceAll("_", " ")
+                      .replace(/^./, (s) => s.toUpperCase())}
+                  </th>
                   {[probes.frozen, probes.fresh].map((p, i) => (
                     <td key={i}>
                       {p[k].correct} / {p[k].total}
@@ -452,7 +486,12 @@ function Results({ data }: { data: Awaited<ReturnType<typeof load>> }) {
         <details>
           <summary>Retrieval and calibration</summary>
           <p>Retrieval validation · {retrieval.queries} queries</p>
-          <div className="dataScroll">
+          <div
+            className="dataScroll"
+            role="region"
+            aria-label="Retrieval validation"
+            tabIndex={0}
+          >
             <table>
               <thead>
                 <tr>

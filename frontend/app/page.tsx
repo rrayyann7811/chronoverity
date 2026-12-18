@@ -85,6 +85,7 @@ export default function Ask() {
         <LibraryBig size={16} /> Kestrelwood Institute of Technology{" "}
         <span>Policy archive</span>
       </div>
+      {active && <h1 className="srOnly">Ask the archive</h1>}
       {!active && (
         <>
           <h1>Ask the archive</h1>

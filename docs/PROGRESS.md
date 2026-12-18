@@ -304,3 +304,24 @@ tests passed. Three Playwright scenarios passed against the mock provider,
 including the two 2023 attendance versions, shared links and the download.
 Desktop screenshots of all seven tabs for both example statuses in both
 themes are in docs/images/m7b/.
+
+## 2026-12-18 · M8 complete
+
+Built the knowledge base with topic histories and document views, the
+evaluation dashboard and the About page. Added route titles, description,
+Open Graph artwork, a stamp favicon and a custom 404. Set NEXT_PUBLIC_SITE_URL
+at build time for absolute sharing links outside localhost.
+
+Moved timeline actions into named HTML buttons, labelled keyboard-scrollable
+regions and retained the Ask heading after submission. Spaced the supersession
+arrow away from labels, outlined timeline text, aligned archive filters,
+improved document metadata contrast, centred metric headings and adjusted
+dashboard typography and section spacing.
+
+Playwright with the local API and mock LLM passed all nine tests. Axe reported
+no serious or critical violations across the tested routes and answer panels
+in light and dark at 1440 and 375 px. No page overflow or application console
+errors appeared. Chromium logs the deliberate 404 response. Reviewed six PNGs
+in docs/images/readme/ generated with CAPTURE_README=1 make e2e.
+Lint, 296 backend tests and 21 frontend tests passed.
+The Next.js production build passed with network access for fonts.

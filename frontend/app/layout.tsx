@@ -13,7 +13,14 @@ const mono = IBM_Plex_Mono({
   weight: ["400", "500"],
   variable: "--mono",
 });
-export const metadata = { title: "ChronoVerity · Policy archive" };
+export const metadata = {
+  title: { default: "Ask · ChronoVerity", template: "%s · ChronoVerity" },
+  description:
+    "Search fictional Kestrelwood policy notices by date, compare conflicting evidence and check the citations behind each answer.",
+  metadataBase: new URL(
+    process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000",
+  ),
+};
 export default function Layout({ children }: { children: React.ReactNode }) {
   return (
     <html

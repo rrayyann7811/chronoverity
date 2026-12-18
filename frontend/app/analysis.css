@@ -88,12 +88,22 @@
   font: 600 14px var(--sans);
   fill: var(--ink);
 }
+.plot {
+  position: relative;
+}
 .docRow {
+  position: absolute;
+  left: 0;
+  width: 100%;
   cursor: pointer;
 }
-.docRow:is(:hover, :focus-visible) > rect:first-child {
-  fill: var(--seal);
-  opacity: 0.08;
+.docRow:is(:hover, :focus-visible) {
+  background: color-mix(in srgb, var(--seal) 8%, transparent);
+}
+.chart text {
+  paint-order: stroke;
+  stroke: var(--paper);
+  stroke-width: 3px;
 }
 .rowTip,
 .factorKey [role="tooltip"] {

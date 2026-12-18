@@ -63,13 +63,14 @@ test("six archive verdicts", async ({ page }) => {
             window.scrollTo(0, 0);
             await document.fonts.ready;
           });
-          await page.screenshot({
-            fullPage: true,
-            path:
-              "../docs/images/m7b/" +
-              [status, theme, name].join("-").toLowerCase() +
-              ".png",
-          });
+          if (process.env.CAPTURE_M7B)
+            await page.screenshot({
+              fullPage: true,
+              path:
+                "../docs/images/m7b/" +
+                [status, theme, name].join("-").toLowerCase() +
+                ".png",
+            });
           for (const width of [390, 375]) {
             await page.setViewportSize({ width, height: 844 });
             await page.evaluate(
