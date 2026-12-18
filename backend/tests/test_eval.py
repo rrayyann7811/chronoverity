@@ -66,7 +66,7 @@ def test_low_budget(monkeypatch: pytest.MonkeyPatch) -> None:
     context.__enter__ = Mock(return_value=client)
     context.__exit__ = Mock(return_value=False)
     monkeypatch.setattr(httpx, "Client", Mock(return_value=context))
-    model, note = preflight()
+    model, note = preflight(47)
     assert model is None and "69" in note
     client.post.assert_not_called()
 
@@ -104,7 +104,9 @@ def test_latest(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     assert client.get("/api/eval/latest").json() == doc
 
 
-@pytest.mark.parametrize("remaining,allowed", [("70", True), ("unknown", False)])
+@pytest.mark.parametrize(
+    "remaining,allowed", [("5", True), ("4", False), ("unknown", False)]
+)
 def test_quota_probe(
     monkeypatch: pytest.MonkeyPatch, remaining: str, allowed: bool
 ) -> None:
@@ -123,7 +125,7 @@ def test_quota_probe(
     client = httpx.Client(transport=transport)
     monkeypatch.setattr(httpx, "Client", lambda **kw: client)
     monkeypatch.setattr("training.eval_generation.OpenAICompatibleLLM", Mock())
-    model, note = preflight()
+    model, note = preflight(3)
     assert (model is not None) == allowed and remaining in note
 
 
@@ -145,3 +147,39 @@ def test_offline_replay(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None
     assert replay.complete([], 0.0, 10) == "Cached."
     with pytest.raises(CacheMiss):
         replay.complete([], 0.0, 11)
+
+
+def test_resume_counts_only_misses(monkeypatch: pytest.MonkeyPatch) -> None:
+    from openai import APIConnectionError
+    from training import eval_generation as gen
+
+    cache = {"hit"}
+    live = Mock()
+    pre = Mock(return_value=(live, "budget checked"))
+    monkeypatch.setattr(gen, "preflight", pre)
+    attempted = []
+
+    def generate(name: str, llm: object) -> dict[str, str]:
+        if name in cache:
+            return {"answer": name}
+        if isinstance(llm, gen.CacheOnly):
+            raise gen.CacheMiss
+        attempted.append(name)
+        if attempted == ["a", "b"]:
+            raise APIConnectionError(
+                request=httpx.Request("POST", "https://example.invalid")
+            )
+        cache.add(name)
+        return {"answer": name}
+
+    monkeypatch.setattr(gen, "generate", generate)
+    rows = [{"id": n, "request": (n,)} for n in ("hit", "a", "b")]
+    note = gen.fill_generation(rows, True)
+    assert "Disconnected" in note
+    assert [c.args[0] for c in pre.call_args_list] == [2, 1]
+    assert attempted == ["a", "b", "b"] and all("generation" in r for r in rows)
+
+
+def test_complete_cache_skips_preflight_http(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(httpx, "Client", Mock(side_effect=AssertionError))
+    assert preflight(0)[0] is None

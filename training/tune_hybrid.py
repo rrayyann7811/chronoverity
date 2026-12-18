@@ -79,7 +79,7 @@ def tune(
             ]
         )
     best = max(grid, key=lambda t: (grid[t], t))
-    mode = "hybrid" if grid[best] >= baseline else "rules"
+    mode = "hybrid" if grid[best] - baseline >= 0.02 - 1e-12 else "rules"
     lines.extend(
         [
             "",

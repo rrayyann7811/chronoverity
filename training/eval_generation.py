@@ -1,5 +1,6 @@
 """Opt-in, quota-checked generation for the full hybrid only (§10.5)."""
 
+from math import ceil
 from statistics import mean
 from typing import Any
 
@@ -9,9 +10,15 @@ from app.generation.llm import LLM, Messages, OpenAICompatibleLLM, RemoteLLM
 from app.pipeline import answer_verified
 from app.schemas import AnswerStatus, Evidence, TemporalScope
 from app.verification.claims import split_claims
+from openai import APIConnectionError, OpenAIError
 
 
-def preflight() -> tuple[LLM | None, str]:
+def preflight(misses: int) -> tuple[LLM | None, str]:
+    """§10.5. Reserve 50% extra for strict retries, rounded up."""
+    if not misses:
+        return None, "All required responses were cached."
+    required = ceil(1.5 * misses)
+    budget = f"{misses} uncached requests require a budget of {required}."
     cfg = get_settings()
     if (
         cfg.LLM_PROVIDER != "openai_compatible"
@@ -38,9 +45,16 @@ def preflight() -> tuple[LLM | None, str]:
                 },
             )
         remaining = response.headers.get(key, "unknown")
-        if not response.is_success or not remaining.isdigit() or int(remaining) < 70:
-            return None, f"Skipped. {key} = {remaining} (HTTP {response.status_code})."
-    return OpenAICompatibleLLM(cfg), f"Preflight {key} = {remaining}."
+        if (
+            not response.is_success
+            or not remaining.isdigit()
+            or int(remaining) < required
+        ):
+            return (
+                None,
+                f"{budget} Skipped. {key} = {remaining} (HTTP {response.status_code}).",
+            )
+    return OpenAICompatibleLLM(cfg), f"{budget} Preflight {key} = {remaining}."
 
 
 def generate(
@@ -99,3 +113,40 @@ class CacheOnly(RemoteLLM):
 
     def _complete(self, messages: Messages, temperature: float, max_tokens: int) -> str:
         raise CacheMiss
+
+
+def fill_generation(rows: list[dict[str, Any]], online: bool) -> str:
+    """§10.5. Replay through verification so even a missing strict retry is counted."""
+    notes = []
+    for attempt in range(2):
+        cache = CacheOnly()
+        pending = []
+        for row in rows:
+            if "generation" in row:
+                continue
+            try:
+                row["generation"] = generate(*row["request"], cache)
+            except CacheMiss:
+                pending.append(row)
+        if not online:
+            return "Offline replay of cached answers only."
+        try:
+            provider, note = preflight(len(pending))
+        except httpx.HTTPError:
+            notes.append("Quota check failed. Retained cached results.")
+            break
+        notes.append(note)
+        if not provider:
+            break
+        try:
+            for row in pending:
+                row["generation"] = generate(*row["request"], provider)
+            break
+        except APIConnectionError:
+            notes.append(f"Disconnected at {row['id']}.")
+            if not attempt:
+                notes.append("Resuming from cache after a fresh quota check.")
+        except OpenAIError as exc:
+            notes.append(f"Stopped at {row['id']} ({type(exc).__name__}).")
+            break
+    return " ".join(notes)

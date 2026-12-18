@@ -1,0 +1,115 @@
+{
+  "by_label": {
+    "CONTESTED": {
+      "agreement": 0.684010152284264,
+      "agreement_all": 0.6238425925925926,
+      "designed": 864,
+      "dropped": 76,
+      "kept": 788,
+      "rule_matches": 539
+    },
+    "CURRENT": {
+      "agreement": 0.950354609929078,
+      "agreement_all": 0.9479166666666666,
+      "designed": 864,
+      "dropped": 18,
+      "kept": 846,
+      "rule_matches": 804
+    },
+    "INSUFFICIENT": {
+      "agreement": 0.15331010452961671,
+      "agreement_all": 0.1527777777777778,
+      "designed": 864,
+      "dropped": 3,
+      "kept": 861,
+      "rule_matches": 132
+    },
+    "OUTDATED": {
+      "agreement": 0.42592592592592593,
+      "agreement_all": 0.42592592592592593,
+      "designed": 864,
+      "dropped": 0,
+      "kept": 864,
+      "rule_matches": 368
+    },
+    "PERIOD_SPECIFIC": {
+      "agreement": 0.93279258400927,
+      "agreement_all": 0.9328703703703703,
+      "designed": 864,
+      "dropped": 1,
+      "kept": 863,
+      "rule_matches": 805
+    },
+    "UNSUPPORTED": {
+      "agreement": 0.4131944444444444,
+      "agreement_all": 0.4131944444444444,
+      "designed": 864,
+      "dropped": 0,
+      "kept": 864,
+      "rule_matches": 357
+    }
+  },
+  "max_tokens": 512,
+  "organisations": {
+    "neelvan": {
+      "documents": 32,
+      "questions": 1296
+    },
+    "rivat": {
+      "documents": 32,
+      "questions": 1296
+    },
+    "tulsi": {
+      "documents": 32,
+      "questions": 1296
+    },
+    "vayun": {
+      "documents": 32,
+      "questions": 1296
+    }
+  },
+  "probes": {
+    "identical_values": 185,
+    "low_authority": 72,
+    "value_removed": 63
+  },
+  "seed": 42,
+  "splits": {
+    "test": {
+      "classes": {
+        "CONTESTED": 68,
+        "CURRENT": 22,
+        "INSUFFICIENT": 84,
+        "OUTDATED": 48,
+        "PERIOD_SPECIFIC": 108,
+        "UNSUPPORTED": 36
+      },
+      "groups": 31,
+      "rows": 366
+    },
+    "train": {
+      "classes": {
+        "CONTESTED": 530,
+        "CURRENT": 611,
+        "INSUFFICIENT": 561,
+        "OUTDATED": 600,
+        "PERIOD_SPECIFIC": 539,
+        "UNSUPPORTED": 612
+      },
+      "groups": 275,
+      "rows": 3453
+    },
+    "val": {
+      "classes": {
+        "CONTESTED": 190,
+        "CURRENT": 213,
+        "INSUFFICIENT": 216,
+        "OUTDATED": 216,
+        "PERIOD_SPECIFIC": 216,
+        "UNSUPPORTED": 216
+      },
+      "groups": 102,
+      "rows": 1267
+    }
+  }
+}

@@ -23,7 +23,7 @@ def main() -> None:
     expected = json.loads(target.read_text())["test"]["accuracy"]
     rows = [
         json.loads(line)
-        for line in (ROOT / "data/synthetic/test.jsonl").read_text().splitlines()
+        for line in (ROOT / "data/synthetic_v2/test.jsonl").read_text().splitlines()
     ]
     texts = [row["text"] for row in rows]
 

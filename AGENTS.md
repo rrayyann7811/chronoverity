@@ -477,7 +477,7 @@ RERANKER_MODEL=cross-encoder/ms-marco-MiniLM-L-6-v2
 RERANKER_ENABLED=true
 NLI_MODEL=cross-encoder/nli-deberta-v3-xsmall
 QA_MODEL=deepset/tinyroberta-squad2
-STATUS_MODE=hybrid                    # rules | classifier | hybrid
+STATUS_MODE=rules                    # rules | classifier | hybrid
 STATUS_CLASSIFIER_PATH=./models/status-classifier
 CLASSIFIER_MIN_CONFIDENCE=0.95
 WEIGHTS_PATH=./backend/app/scoring/weights.json
@@ -497,24 +497,25 @@ CORS_ORIGINS=http://localhost:3000
 
 ## 10. Training and evaluation
 
-### 10.1 Synthetic data (`training/generate_synthetic.py`)
+### 10.1 Synthetic data (`training/synth_corpora.py` and `training/build_classifier_data.py`)
 - **Programmatic**, not LLM-labelled: build fact timelines (entity, attribute, value, validity, issuer,
   source_type) for **invented domains different from the demo corpus** (fictional companies, city
   services, sports leagues, clubs), then assemble (question, scope, evidence set) examples whose status
   label follows §8.6 by construction. Vary templates and paraphrases. Optional LLM paraphrasing behind a flag.
-- ~6,000 examples, balanced across the 6 classes. Split train/val/test **by fact group** (no leakage).
-- Output JSONL in `data/synthetic/` plus a 60-row committed sample.
+- Use `make synthetic-v2` to ingest each fictional organisation into its own temporary index. Run real retrieval through scoring with no LLM. Require every designed gold document in kept or set-aside evidence. Audit rule agreement independently of the designed label.
+- Reserve the fourth organisation for validation and 10% of the remaining fact groups for an in-domain test. Keep full JSONL splits and cache in ignored `data/synthetic_v2/`. Track stats and one sample organisation. Use `make colab-bundle` for v2 training. The legacy `make synthetic` target reproduces v1.
 
 ### 10.2 Status classifier (`training/train_status_classifier.py`)
 - Base `microsoft/deberta-v3-xsmall`, 6 labels, max length 512, up to 4 epochs with 10% warmup and early stopping on validation macro-F1, lr 3e-5, batch 16, fp16 if CUDA, seed 42.
 - Input text is built **only** by `backend/app/status/features.py::build_classifier_input()`
   (shared by training and inference — no train/serve skew). Format:
-  Before status selection, include question, scope kind, range and reference date, then up to four kept and two temporal set-aside items with state, source, authority, validity dates and answer context. Omit learned scores and decisions.
+  Before status selection, include question, scope kind, range and reference date, then up to four kept and two temporal set-aside items with state, source, authority, validity dates and answer context. Append coarse rel and ans buckets (cuts 0.03, 0.10, 0.40 and 0.80) and conflict resolution plus contradiction decile when present. Never expose raw scores or rule decisions. V1 changed 0/100 predictions when contested values became identical. Real retrieval signals and matched hard negatives let v2 learn beyond document count and sentence templates.
 - Saves to `models/status-classifier/` with `label_map.json` and `metrics.json` (accuracy, macro-F1,
   per-class F1, confusion matrix). Optional `--push-to-hub <repo>`.
 - Must run unchanged on Google Colab (free T4).
 
 ### 10.3 Hybrid status decision (`status/decide.py`)
+- Default to rules. Recommend hybrid only if its macro-F1 on status validation exceeds full-rules by at least 0.02. Ties favor rules for simplicity and latency.
 - `rules`: §8.6 only.
 - `classifier`: classifier argmax.
 - `hybrid`: `UNSUPPORTED` from rules is final; otherwise use the classifier if its confidence
@@ -527,7 +528,7 @@ Objective: MRR of the first gold document among valid evidence. Within 0.005 of 
 ### 10.5 Evaluation (`training/evaluate.py`)
 Select the hybrid threshold on `status_val.jsonl` alone, using macro-F1 on
 0.50 through 0.95 in 0.05 steps. Prefer the higher threshold on a tie.
-Use hybrid by default if its validation macro-F1 equals or exceeds rules.
+Apply the minimum gain requirement in §10.3.
 
 Run `make eval` on `handwritten.jsonl` (test only) with frozen settings.
 1. `vanilla` ranks by R alone and returns CURRENT unless all candidates fall below TAU_REL.
@@ -541,7 +542,7 @@ Report status accuracy and macro-F1 with 95% bootstrap intervals (1,000
 resamples, seed 42), per-class F1, confusion matrices, abstention precision
 and recall, mean latency and synthetic shortcut probes. Generation is off
 unless `make eval ARGS=--llm` is requested. Use the cache and only evaluate
-full-hybrid generation with at least 70 remaining requests confirmed.
+full-hybrid generation after checking at least ceil(1.5 × uncached requests) remain. Replay cached attempts before checking the budget and resume from cache after a disconnect.
 Write `results/eval_latest.json`, `results/eval_latest.md` and
 `results/error_analysis.md`. Never tune on these results.
 

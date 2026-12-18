@@ -46,9 +46,13 @@ demo-check:
 synthetic:
 	PYTHONPATH=backend uv run --project backend python training/generate_synthetic.py
 
-colab-bundle: synthetic
+.PHONY: synthetic-v2
+synthetic-v2:
+	LLM_PROVIDER=mock PYTHONPATH=backend:. uv run --project backend python -m training.build_classifier_data
+
+colab-bundle: synthetic-v2
 	mkdir -p dist
-	uv run --project backend python -m zipfile -c dist/colab_bundle.zip data/synthetic/train.jsonl data/synthetic/val.jsonl data/synthetic/test.jsonl training/train_status_classifier.py
+	uv run --project backend python -m zipfile -c dist/colab_bundle.zip data/synthetic_v2/train.jsonl data/synthetic_v2/val.jsonl data/synthetic_v2/test.jsonl training/train_status_classifier.py
 
 fit-weights:
 	PYTHONPATH=backend uv run --project backend python training/fit_weights.py

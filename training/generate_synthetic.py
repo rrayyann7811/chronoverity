@@ -84,7 +84,7 @@ class Example:
 
     def text(self) -> str:
         return build_classifier_input(
-            self.question, self.scope, self.kept, self.aside, self.conflicts
+            self.question, self.scope, self.kept, self.aside, self.conflicts, legacy=True
         )
 
 

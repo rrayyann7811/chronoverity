@@ -40,21 +40,36 @@ def perturb(row: dict[str, str]) -> str:
 
 
 def probes(model: StatusClassifier) -> dict[str, dict[str, int]]:
-    """§10.5. Count correct changes from a correct original prediction."""
+    """§10.5. Score validation counterfactuals on their recomputed retrieval signals."""
     rows = [
         json.loads(line)
-        for line in (ROOT / "data/synthetic/test.jsonl").read_text().splitlines()
+        for line in (ROOT / "data/synthetic_v2/probes.jsonl").read_text().splitlines()
     ]
     report = {}
-    for label in ("CONTESTED", "CURRENT"):
-        subset = [r for r in rows if r["label"] == label][:100]
-        if len(subset) != 100:
-            raise ValueError("Expected 100 probe pairs per class")
-        before = model.batch([r["text"] for r in subset])
-        after = model.batch([perturb(r) for r in subset])
-        success = sum(
-            a == label and (b != label if label == "CONTESTED" else b == "INSUFFICIENT")
-            for (a, _), (b, _) in zip(before, after, strict=True)
+    for kind in ("identical_values", "value_removed", "low_authority"):
+        subset = [row for row in rows if row["kind"] == kind]
+        before = model.batch([row["original"] for row in subset])
+        after = model.batch([row["text"] for row in subset])
+        correct = sum(
+            label == row["expected"]
+            for (label, _), row in zip(after, subset, strict=True)
         )
-        report[label] = {"total": len(subset), "correct_changes": success}
+        changes = (
+            sum(
+                a == ("CONTESTED" if kind == "identical_values" else "CURRENT")
+                and (
+                    b != "CONTESTED"
+                    if kind == "identical_values"
+                    else b == "INSUFFICIENT"
+                )
+                for (a, _), (b, _) in zip(before, after, strict=True)
+            )
+            if kind != "low_authority"
+            else 0
+        )
+        report[kind] = {
+            "total": len(subset),
+            "correct": correct,
+            "correct_changes": changes,
+        }
     return report

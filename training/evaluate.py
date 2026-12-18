@@ -14,7 +14,6 @@ from app.conflict.detector import detect
 from app.conflict.nli import get_nli
 from app.features.answerability import get_qa
 from app.features.authority import authority
-from app.generation.llm import LLM
 from app.retrieval.candidate import Candidate
 from app.retrieval.reranker import get_reranker
 from app.retrieval.retriever import get_retriever
@@ -27,15 +26,8 @@ from app.status.features import build_classifier_input
 from app.status.rules import apply_status, expired_sources
 from app.temporal.scope import content_query, parse_scope
 from app.text import model_text
-from openai import OpenAIError
 
-from training.eval_generation import (
-    CacheMiss,
-    CacheOnly,
-    generate,
-    preflight,
-    summarize,
-)
+from training.eval_generation import fill_generation, summarize
 from training.eval_metrics import LABELS, metrics
 from training.probes import probes
 
@@ -95,7 +87,7 @@ def baseline(
     return status, [e.doc_id for e in selected[:3]]
 
 
-def evaluate_row(row: Row, model: StatusClassifier, llm: LLM | None) -> Row:
+def evaluate_row(row: Row, model: StatusClassifier) -> Row:
     """§10.5. Attribute shared retrieval and scoring time to each configuration once."""
     start = perf_counter()
     q = row["question"]
@@ -146,17 +138,12 @@ def evaluate_row(row: Row, model: StatusClassifier, llm: LLM | None) -> Row:
         "probabilities": prediction[1],
         "times": times,
     }
-    if llm:
-        try:
-            result["generation"] = generate(
-                row,
-                scope,
-                hybrid.status,
-                expired_sources(a)[0] if hybrid.status == Status.OUTDATED else e,
-                llm,
-            )
-        except (CacheMiss, OpenAIError) as exc:
-            result["generation_error"] = type(exc).__name__
+    result["request"] = (
+        row,
+        scope,
+        hybrid.status,
+        expired_sources(a)[0] if hybrid.status == Status.OUTDATED else e,
+    )
     return result
 
 
@@ -218,15 +205,15 @@ def markdown(report: Row) -> str:
             "",
         ]
     )
-    for label, probe in report["probes"].items():
-        change = (
-            "equal values → any other label"
-            if label == "CONTESTED"
-            else "value removed → INSUFFICIENT"
-        )
+    for kind, probe in report["probes"].items():
+        target = "INSUFFICIENT" if kind == "value_removed" else "CURRENT"
         lines.append(
-            f"- {label} ({change}) — {probe['correct_changes']}/{probe['total']} correct changes."
+            f"- {kind} — {probe['correct']}/{probe['total']} predicted {target}."
         )
+        if kind != "low_authority":
+            lines.append(
+                f"  Correct changes from the original prediction — {probe['correct_changes']}/{probe['total']}."
+            )
     lines.extend(["", "## Full-hybrid generation", "", report["generation_note"]])
     if report.get("generation"):
         lines.extend(
@@ -288,10 +275,6 @@ def main() -> None:
     )
     args = parser.parse_args()
     logging.basicConfig(level=logging.INFO)
-    llm, note = preflight() if args.llm else (None, "Disabled by default.")
-    if args.cache_only:
-        llm, note = CacheOnly(), "Offline replay of cached answers only."
-    logging.getLogger(__name__).info("%s", note)
     model = get_classifier()
     if not model:
         raise SystemExit(
@@ -303,14 +286,11 @@ def main() -> None:
     get_reranker()
     rows = []
     for line in (ROOT / "data/eval/handwritten.jsonl").read_text().splitlines():
-        row = evaluate_row(json.loads(line), model, llm)
-        rows.append(row)
-        if "generation_error" in row and not isinstance(llm, CacheOnly):
-            note += (
-                f" {row['generation_error']} at {row['id']}. Switched to offline cache."
-            )
-            llm = CacheOnly()
-    missing = [r["id"] for r in rows if "generation_error" in r]
+        rows.append(evaluate_row(json.loads(line), model))
+    requested = args.llm or args.cache_only
+    note = fill_generation(rows, args.llm) if requested else "Disabled by default."
+    logging.getLogger(__name__).info("%s", note)
+    missing = [r["id"] for r in rows if requested and "generation" not in r]
     if missing:
         note += f" **Partial generation metrics.** Excluded {len(missing)} incomplete questions ({', '.join(missing)}). Status metrics cover all questions."
     configs = {}
@@ -327,7 +307,7 @@ def main() -> None:
         "generation_note": note,
         "generation_missing_ids": missing,
         "generation": summarize([r["generation"] for r in rows if "generation" in r])
-        if llm
+        if requested and any("generation" in r for r in rows)
         else None,
     }
     (OUT / "eval_latest.json").write_text(json.dumps(report, indent=2) + "\n")

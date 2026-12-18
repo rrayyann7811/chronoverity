@@ -188,3 +188,54 @@ Retained the original offline latency measurements and verified identical
 status metrics and probes on replay. Confirmed the error counts in
 results/error_analysis.md, JSON equality at GET /api/eval/latest and
 404 for a missing report. make lint and make test passed (267 tests).
+
+## 2026-12-18 — M6.1 classifier v2 data
+
+Rules are the default. The validation grid recommends hybrid only for
+a macro-F1 improvement of at least 0.02. Evaluation now replays cached
+answers and retries before reserving 1.5 times the outstanding requests,
+rounded up. A disconnect triggers a fresh cache pass and budget check.
+
+make synthetic-v2 scored 5,184 questions on MPS with 32 documents per
+organisation. The Neelvan, Rivat and Tulsi corpora supply training and
+the in-domain test. Vayun is the validation organisation. All 5,184
+original pipeline outputs were reused by make colab-bundle. Among 5,086
+retained questions, 3,005 rule predictions matched the designed label
+(59.08%). See data/synthetic_v2/stats.json for per-class agreement and
+coverage. Low agreement for missing details is a training risk. The
+filter requires document retrieval, not correct extraction or inclusion
+in the shorter classifier input. The designed labels were preserved.
+
+Train, validation and test have 3,453, 1,267 and 366 examples. Verified
+pairwise group separation and the 512-token limit with the local tokenizer.
+Validation probes include 185 same-value pairs, 63 targeted removals and
+72 authority controls. The v2 ZIP contains four verified members (854,477
+bytes). make lint and make test passed (282 tests). No LLM, classifier
+training or held-out evaluation run was required. Train the new ZIP in
+Colab before using classifier mode. The installed model is still v1.
+
+### Two complete classifier inputs
+
+**Equal amounts, a hard negative for CONTESTED** (neelvan-0720). Designed CURRENT, rules CURRENT.
+
+```text
+What is the standard fee for eye screening? | implicit_now range=open..open reference=2026-09-10
+[1] state=valid source=official_circular A=0.85 valid=2024-01-01..open rel=very high ans=very high | The published eye screening schedule specifies Rs. 1500 as the standard fee. Neelvan Community Hospital, Pune Please note the advance notice period of 17 hours for eye screening. Under this schedule, eye screening carries a priority
+[2] state=valid source=official_circular A=0.85 valid=2024-01-01..open rel=high ans=very high | Our office applies a basic charge of ₹1,500 to eye screening. Neelvan Community Hospital, Pune Applicants for eye screening should allow 11 days for the processing period. Applicants for eye screening should allow 2200 rupees
+[3] state=valid source=official_policy A=0.90 valid=2026-06-01..2027-03-31 rel=mid ans=very low | For each dental imaging request, the standard fee is fixed at Rs. 1750. Neelvan Community Hospital, Pune Our office applies a processing period of 15 days to dental imaging. Applicants for dental imaging should allow Rs. 1500
+[4] state=valid source=official_policy A=0.90 valid=2024-01-01..open rel=low ans=very low | The standard fee for vaccination appointment is 1250 rupees. Neelvan Community Hospital, Pune Applicants for vaccination appointment should allow 17 days for the processing time. Our office applies a priority surcharge of Rs.
+[5] state=expired source=official_policy A=0.90 valid=2021-07-01..2024-06-30 rel=low ans=very low | The published pathology collection schedule specifies 3600 rupees as the standard fee. Neelvan Community Hospital, Pune Applicants for pathology collection should allow 12 days for the processing time. We set the pathology collection security deposit at
+[6] state=expired source=official_policy A=0.90 valid=2021-07-01..2024-06-30 rel=very low ans=very low | For visitor accommodation, the standard fee comes to ₹3,750. Neelvan Community Hospital, Pune We set the visitor accommodation minimum notice at 4 hours. The cancellation fee for visitor accommodation is ₹3,350. The processing
+```
+
+**INSUFFICIENT with a missing standard fee** (neelvan-0864). Designed INSUFFICIENT, rules CURRENT.
+
+```text
+What is the standard fee for rehabilitation session? | implicit_now range=open..open reference=2026-12-15
+[1] state=valid source=official_policy A=0.90 valid=2024-01-01..open rel=very high ans=very low | Ask the desk about the rehabilitation session express service fee. Neelvan Community Hospital, Pune The district office confirms the rehabilitation session cancellation charge individually. A separate order will determine the standard fee for rehabilitation session.
+[2] state=valid source=official_policy A=0.90 valid=2023-07-01..open rel=low ans=high | For each physiotherapy request, the standard fee is fixed at ₹2,150. Neelvan Community Hospital, Pune Under this schedule, physiotherapy carries a express service fee of 700 rupees. Our office applies a security deposit of Rs. 3850
+[3] state=valid source=official_policy A=0.90 valid=2023-07-01..open rel=very low ans=mid | The published medical record copy schedule specifies 2950 rupees as the standard fee. Neelvan Community Hospital, Pune Our office applies a refundable deposit of ₹2,700 to medical record copy. For each medical record copy request, the minimum notice
+[4] state=valid source=official_policy A=0.90 valid=2024-01-01..open rel=low ans=low | Please note the standard fee of Rs. 1300 for prosthetic fitting. Neelvan Community Hospital, Pune The security deposit for prosthetic fitting is 1900 rupees. Under this schedule, prosthetic fitting carries a advance notice period of 10
+[5] state=expired source=official_policy A=0.90 valid=2019-07-01..2023-06-30 rel=low ans=low | Please note the standard fee of 1900 rupees for physiotherapy. Neelvan Community Hospital, Pune For each physiotherapy request, the advance notice period is fixed at 10 hours. The processing time for physiotherapy is 6 days.
+[6] state=expired source=official_policy A=0.90 valid=2021-07-01..2024-06-30 rel=very low ans=very low | For patient transport, the standard fee comes to Rs. 2550. Neelvan Community Hospital, Pune For patient transport, the cancellation charge comes to Rs. 2900. We set the patient transport security deposit at 2700 rupees. Under
+```
