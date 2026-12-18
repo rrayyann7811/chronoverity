@@ -41,11 +41,16 @@ export default function Shell({ children }: { children: React.ReactNode }) {
               ["/", "Ask"],
               ["/knowledge", "Knowledge base"],
               ["/evaluation", "Evaluation"],
+              ["/about", "About"],
             ].map(([href, label]) => (
               <Link
                 href={href}
                 key={href}
-                aria-current={path === href ? "page" : undefined}
+                aria-current={
+                  path === href || path.startsWith(href + "/")
+                    ? "page"
+                    : undefined
+                }
               >
                 {label}
               </Link>

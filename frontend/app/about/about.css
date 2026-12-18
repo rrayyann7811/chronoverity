@@ -1,0 +1,78 @@
+.about h2 {
+  font-size: 28px;
+  margin: 22px 0 16px;
+}
+.about h2:first-child {
+  margin-top: 0;
+}
+.about svg {
+  width: 100%;
+  display: block;
+}
+.about .vertical {
+  display: none;
+}
+.about .step {
+  font: 500 21px var(--serif);
+}
+.about .index {
+  font: 13px var(--mono);
+}
+.about .task {
+  font: 14px var(--sans);
+}
+.findings {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  margin-bottom: 18px;
+}
+.findings article,
+.findings h3 {
+  margin: 0;
+}
+.findings b {
+  display: block;
+  margin-top: 14px;
+  font-size: 18px;
+}
+.about .notice p:last-child {
+  margin-bottom: 0;
+  color: var(--muted);
+}
+.about dl div {
+  display: grid;
+  grid-template-columns: 155px 1fr;
+}
+.about dd {
+  font: inherit;
+}
+.about dt {
+  font: 14px var(--mono);
+  color: var(--seal);
+}
+.about li {
+  margin: 8px 0;
+}
+.about a {
+  color: var(--seal);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+@media (max-width: 780px) {
+  .about .horizontal {
+    display: none;
+  }
+  .about .vertical {
+    display: block;
+    max-width: 360px;
+    margin: auto;
+  }
+  .findings,
+  .about dl div {
+    grid-template-columns: 1fr;
+  }
+  .about h2 {
+    font-size: 23px;
+  }
+}
