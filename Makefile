@@ -71,3 +71,7 @@ e2e:
 .PHONY: publish-model
 publish-model:
 	PYTHONPATH=backend:. uv run --project backend python -m training.publish_model
+
+.PHONY: readme-results
+readme-results:
+	python3 -m training.render_readme_results

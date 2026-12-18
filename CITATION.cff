@@ -1,0 +1,12 @@
+cff-version: 1.2.0
+message: "Please cite this software when using ChronoVerity AI."
+title: "ChronoVerity AI"
+type: software
+authors:
+  - name: "ChronoVerity AI contributors"
+repository-code: "https://github.com/rrayyann7811/chronoverity"
+license: MIT
+keywords:
+  - retrieval-augmented generation
+  - temporal reasoning
+  - evidence verification
