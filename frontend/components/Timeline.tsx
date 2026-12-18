@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { ChartGantt, Table2 } from "lucide-react";
-import type { AskResponse, Evidence } from "../lib/types";
+import type { AskResponse, Evidence, TemporalScope } from "../lib/types";
 import {
   timelineDomain,
   timelineScale,
@@ -9,7 +9,10 @@ import {
 } from "../lib/analysis";
 import { format, validity } from "./Notice";
 
-function reason(e: Evidence) {
+type Row = Omit<Evidence, "scores" | "answer_span" | "snippet"> & {
+  supersedes?: string | null;
+};
+function reason(e: Row) {
   return (
     e.set_aside_reason?.replaceAll("_", " ") ??
     (e.validity_state === "valid" && !e.valid_to
@@ -17,7 +20,7 @@ function reason(e: Evidence) {
       : e.validity_state)
   );
 }
-function details(e: Evidence) {
+function details(e: Row) {
   return [
     e.title,
     e.issuer,
@@ -38,6 +41,25 @@ export function Timeline({
   response: AskResponse;
   reveal: (id: string) => void;
 }) {
+  return (
+    <NoticeTimeline
+      rows={[...r.evidence, ...r.set_aside]}
+      scope={r.temporal_scope}
+      reveal={reveal}
+    />
+  );
+}
+export function NoticeTimeline({
+  rows,
+  scope,
+  reveal,
+  versions = false,
+}: {
+  rows: Row[];
+  scope: TemporalScope;
+  reveal: (id: string) => void;
+  versions?: boolean;
+}) {
   const [table, toggle] = useState(false);
   const [hover, show] = useState<number | null>(null);
   const [width, resize] = useState(840);
@@ -50,10 +72,10 @@ export function Timeline({
     observer.observe(container.current!);
     return () => observer.disconnect();
   }, []);
-  const docs = [...r.evidence, ...r.set_aside].filter(
+  const docs = rows.filter(
     (e, i, all) => all.findIndex((other) => other.doc_id === e.doc_id) === i,
   );
-  const scope = r.temporal_scope;
+
   const domain = timelineDomain(docs, scope);
   const small = width < 650;
   const left = small ? 10 : 242,
@@ -63,14 +85,15 @@ export function Timeline({
   const x = timelineScale(domain, left, right);
   const ref = x(scope.reference_date);
   const band = rangeBand(scope, x);
-  const reference = "as of " + format(scope.reference_date);
+  const reference =
+    (versions ? "today " : "as of ") + format(scope.reference_date);
   const label = band?.label ?? reference;
   const focusX = band ? band.left + band.width / 2 : ref;
   const labelX = Math.max(left + 65, Math.min(focusX, right - 65));
   return (
     <section className="notice analysis">
       <div className="panelHead">
-        <h2>Notice timeline</h2>
+        <h2>{versions ? "Version history" : "Notice timeline"}</h2>
         <button
           className="outline"
           onClick={() => {
@@ -129,8 +152,17 @@ export function Timeline({
           <>
             <div className="legend">
               <span className="solid" />
-              Evidence <span className="striped" />
-              Set aside
+              {versions ? (
+                <>
+                  Validity{" "}
+                  {docs.some((e) => e.supersedes) &&
+                    " · ↳ Supersedes earlier version"}
+                </>
+              ) : (
+                <>
+                  Evidence <span className="striped" /> Set aside
+                </>
+              )}
             </div>
             <svg
               role="img"
@@ -301,6 +333,29 @@ export function Timeline({
                   </g>
                 );
               })}
+              {versions &&
+                docs.map((d, i) => {
+                  const j = docs.findIndex((e) => e.doc_id === d.supersedes);
+                  if (j < 0) return null;
+                  const offset = 74 + (small ? 56 : 26);
+                  const y = offset + j * rowHeight + 11;
+                  const bottom = offset + i * rowHeight - 12;
+                  const start = x(docs[j].valid_to ?? d.valid_from);
+                  const dest = x(d.valid_from);
+                  return (
+                    <g key={d.doc_id} pointerEvents="none">
+                      <title>
+                        {d.title} supersedes {docs[j].title}
+                      </title>
+                      <path
+                        d={`M${start},${y} V${y + 6} H${dest + 9} V${bottom - 8} H${dest} V${bottom} m-4 -5 l4 5 4 -5`}
+                        fill="none"
+                        stroke="var(--accent)"
+                        strokeWidth="2"
+                      />
+                    </g>
+                  );
+                })}
               {!band && (
                 <g data-testid="as-of" pointerEvents="none">
                   <circle cx={ref} cy={60} r={3.5} fill="var(--accent)" />
@@ -328,7 +383,11 @@ export function Timeline({
                 {details(docs[hover])}
               </div>
             )}
-            <small>Select a notice to read its evidence.</small>
+            <small>
+              {versions
+                ? "Select a version to open the document."
+                : "Select a notice to read its evidence."}
+            </small>
           </>
         )}
       </div>

@@ -7,7 +7,7 @@ export const format = (d: string) =>
     year: "numeric",
     timeZone: "UTC",
   });
-export function validity(e: Evidence) {
+export function validity(e: Pick<Evidence, "valid_from" | "valid_to">) {
   return (
     (e.valid_from ? format(e.valid_from) : "Start unknown") +
     " – " +

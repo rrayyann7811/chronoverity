@@ -1,0 +1,149 @@
+.library {
+  width: min(1100px, 92%);
+  overflow-wrap: anywhere;
+}
+.fiction {
+  color: var(--muted);
+  margin: 8px 0 0;
+  font-size: 15px;
+}
+.filters,
+.filters label,
+.askLink,
+.shelves aside a,
+.shelves aside h2 {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.filters {
+  margin: 24px 0 32px;
+  flex-wrap: wrap;
+}
+.filters label,
+.filters select {
+  border: 1px solid var(--line);
+  padding: 10px 14px;
+  background: var(--paper);
+  color: var(--ink);
+  border-radius: 5px;
+  font: inherit;
+}
+.filters label {
+  flex: 1;
+  min-width: 0;
+}
+.filters input {
+  width: 100%;
+  min-width: 0;
+  border: 0;
+  padding: 3px;
+  font: inherit;
+}
+.filters input::placeholder {
+  color: var(--muted);
+}
+.shelves,
+.reading {
+  display: grid;
+  gap: 34px;
+  grid-template-columns: 228px minmax(0, 1fr);
+  align-items: start;
+}
+.shelves aside a,
+.shelves aside h2 {
+  justify-content: space-between;
+  border-bottom: 1px solid var(--line);
+  padding: 9px 12px;
+}
+.shelves aside h2,
+.catalog h2 {
+  margin: 0;
+}
+.shelves aside a[aria-current] {
+  background: var(--seal);
+  color: var(--paper);
+  border-radius: 4px;
+}
+.askLink,
+.reading a {
+  color: var(--seal);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  font-weight: 500;
+}
+.askLink {
+  display: inline-flex;
+  font-size: 15px;
+  margin: 8px 0;
+}
+.catalog > .panelHead h2 {
+  font-size: 31px;
+}
+.docCard {
+  display: block;
+}
+.docCard:hover {
+  border-color: var(--seal);
+}
+.docCard h3 {
+  font: 500 22px var(--serif);
+  text-transform: none;
+  letter-spacing: normal;
+  color: inherit;
+  margin-bottom: 6px;
+}
+.docCard p {
+  margin: 4px 0;
+}
+.chip {
+  font-size: 14px;
+  color: var(--slate);
+  padding: 2px 9px;
+  border: 1px solid;
+  border-radius: 20px;
+}
+.chip.valid {
+  color: var(--green);
+}
+.chip.expired {
+  color: var(--amber);
+}
+.chip.future {
+  color: var(--blue);
+}
+.reading {
+  grid-template-columns: minmax(0, 1fr) 330px;
+  margin-top: 26px;
+}
+.reading aside {
+  margin: 0;
+}
+.reading dl div {
+  display: block;
+}
+.reading dd {
+  margin-top: 4px;
+  line-height: 1.6;
+}
+.reading article {
+  font-size: 17px;
+  line-height: 1.75;
+}
+@media (max-width: 850px) {
+  .shelves,
+  .reading {
+    grid-template-columns: 100%;
+    gap: 18px;
+  }
+  .shelves aside {
+    max-height: 185px;
+    overflow: auto;
+  }
+  .filters > * {
+    flex-basis: 100% !important;
+  }
+  .library h1 {
+    font-size: 36px;
+  }
+}

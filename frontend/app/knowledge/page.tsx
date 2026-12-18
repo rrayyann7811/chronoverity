@@ -1,7 +1,9 @@
-export default function Knowledge() {
-  return (
-    <main>
-      <h1>Knowledge base</h1>Coming in M8
-    </main>
-  );
+import { Library } from "./Library";
+export const metadata = { title: "Knowledge base" };
+export default async function Knowledge({
+  searchParams,
+}: {
+  searchParams: Promise<{ topic?: string }>;
+}) {
+  return <Library topic={(await searchParams).topic} />;
 }

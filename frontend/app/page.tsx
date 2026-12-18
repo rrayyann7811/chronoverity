@@ -67,7 +67,9 @@ export default function Ask() {
   useEffect(() => {
     const restore = () => {
       const { question, as_of } = queryState(location.search);
-      run(question, as_of, false);
+      const draft = new URLSearchParams(location.search).get("draft");
+      run(draft ? "" : question, as_of, false);
+      if (draft) setQuestion(draft.slice(0, 500));
     };
     const timer = setTimeout(restore, 0);
     window.addEventListener("popstate", restore);

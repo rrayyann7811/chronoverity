@@ -32,7 +32,10 @@ export function initialTab(status: AnswerStatus, search: string) {
 
 const day = 86400000;
 /** §8.2. Include the publication point for unknown starts and both edges of the query. */
-export function timelineDomain(items: Evidence[], scope: TemporalScope) {
+export function timelineDomain(
+  items: Pick<Evidence, "published_date" | "valid_from" | "valid_to">[],
+  scope: TemporalScope,
+) {
   const dates = [
     scope.reference_date,
     scope.start,
